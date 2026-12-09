@@ -1,0 +1,16 @@
+# Build and verification output
+/.build/
+__pycache__/
+*.pyc
+*.pyo
+*.luac
+*.log
+*.tmp
+
+# macOS and editor files
+.DS_Store
+._*
+.vscode/
+.idea/
+*.swp
+*~
