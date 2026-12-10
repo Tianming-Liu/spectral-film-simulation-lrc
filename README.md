@@ -1,49 +1,86 @@
-English | [简体中文](README_CN.md)
+<h1 align="center">Spectral Film Simulation</h1>
 
-<p align="center"><img src="docs/images/lrc-bridge-darkroom.png" alt="Two RAW files in the bridge darkroom, with an aurora preview on Portra 400 and Portra Endura paper"></p>
+<p align="center">English · <a href="README_CN.md">简体中文</a></p>
 
-# Spectral Film Simulation for Lightroom Classic
+<p align="center">
+  <img src="https://img.shields.io/badge/Apple_Silicon-macOS_14%2B-555?style=flat-square&amp;labelColor=555" alt="Apple Silicon · macOS 14+">
+  <img src="https://img.shields.io/badge/tested-Lightroom_Classic_15.2-555?style=flat-square&amp;labelColor=555" alt="tested · Lightroom Classic 15.2">
+  <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-555?style=flat-square&amp;labelColor=555" alt="license · GPL-3.0-or-later">
+</p>
 
-A physically based spectral film simulation plug-in for Adobe Lightroom Classic. A separate SpektraLab Metal GPU bridge traces light through film and paper at 81 wavelengths using measured stock profiles and manufacturers’ data sheets. This models how a print forms beyond what a conventional 3D LUT or preset describes.
+Spectral Film Simulation develops the original RAW in a separate Metal-powered darkroom for Adobe Lightroom Classic. Where a conventional 3D LUT or preset adjusts Lightroom’s rendering, the bridge models film exposure and paper printing at 81 wavelengths spaced 5 nm apart. It draws on measured film and paper profiles from spektrafilm and additional film stocks that SpektraLab digitized from manufacturers’ published data sheets.
 
-## The round trip
+<p align="center"><img src="docs/images/lrc-bridge-darkroom.png" width="840" alt="Aurora print preview and film controls in the bridge darkroom"></p>
+<p align="center"><em>The bridge darkroom: an aurora frame on Portra 400, printed on Portra Endura.</em></p>
 
-- **Image and catalog.** Develop from the original RAW and return a full-resolution, 16-bit ROMM RGB (ProPhoto RGB) TIFF with lossless ZIP/Deflate compression. Lightroom stacks each new TIFF above its source and carries over the star rating, color label and hierarchical keywords.
-- **Recipes and versions.** Each TIFF records its own recipe revision. Re-edit an earlier print to branch from that revision, create a new stacked version by default, or overwrite the selected TIFF. The **Spectral Film Simulation** metadata panel shows Film, Paper, Film Edge, Recipe Key and Revision.
-- **Film and batch controls.** Choose a film and paper in a neutral darkroom styled for Lightroom Classic. Film Edge adds stock markings and perforations. Sync settings across selected originals, then save the batch together.
-- **Source identity.** Virtual copies have independent recipe keys even when they share a RAW. The bridge handles both composed and decomposed Unicode filenames (NFC/NFD).
+## What comes back
+
+| Stage | Result |
+| --- | --- |
+| Source | The bridge decodes the original RAW independently of Lightroom Develop settings. It rejects offline originals and Smart Preview-only selections. |
+| Calculation | Light passes through the film and paper model at 81 wavelengths in 5 nm steps. |
+| File | A full-resolution, 16-bit ROMM RGB (ProPhoto RGB) TIFF with lossless ZIP/Deflate compression. |
+| Catalog | Lightroom stacks the new TIFF above its source and copies the star rating, color label and hierarchical keywords. |
+
+Each TIFF records its recipe revision. **Re-edit** resumes from that revision and defaults to **New Stacked Version**. **Overwrite Existing TIFF** requires matching pixel dimensions. Virtual copies have independent recipe keys, and filenames can use either Unicode NFC or NFD.
 
 ## Build and install
 
-The bridge supports Apple Silicon Macs (`arm64`) running macOS 14 or later. Building requires Xcode 27 or later, its Metal toolchain and Python 3. The round trip was verified on an M4 Mac with Adobe Lightroom Classic 15.2.
+**Apple Silicon only (`arm64`), macOS 14+.** Building requires Xcode 27, the Metal toolchain and Python 3. If the Metal compiler is missing, run `xcodebuild -downloadComponent MetalToolchain`. The round trip was tested on an M4 Mac with Adobe Lightroom Classic 15.2.
 
-Replace `<your-github-username>` with the repository owner. If Xcode needs the Metal compiler, run `xcodebuild -downloadComponent MetalToolchain`.
+1. **Clone the repository and its submodule.**
 
-```sh
-git clone --recursive 'https://github.com/<your-github-username>/spectral-film-simulation-lrc.git'
-cd spectral-film-simulation-lrc
-scripts/build_bridge.sh --release
-mkdir -p "$HOME/Applications"
-ditto "SpektraLab/app/SpektraLab/build/LRBridge/Build/Products/Release-maccatalyst/SpektraLab LR Bridge.app" "$HOME/Applications/SpektraLab LR Bridge.app"
-scripts/install_plugin.sh
-scripts/install_plugin.sh --check
-```
+   ```sh
+   git clone --recursive https://github.com/Tianming-Liu/spectral-film-simulation-lrc.git && cd spectral-film-simulation-lrc
+   ```
 
-Open **File → Plug-in Manager**, enable **Spectral Film Simulation**, and use its settings to select `~/Applications/SpektraLab LR Bridge.app`. The bridge has its own application bundle, bundle ID and recipe store, so it can coexist with the standalone `/Applications/SpektraLab.app`.
+2. **Build the release bridge.**
 
-**Names used during upgrades.** Lightroom menus, the plug-in display name, metadata tagset and bridge window title use **Spectral Film Simulation**. To preserve catalog metadata, preferences and in-place upgrades, the app retains its bundle ID (`com.spektralab.mac.lrbridge`), the plug-in retains its directory (`SpektraLRBridge.lrplugin`) and toolkit ID (`com.spektralab.lrbridge`), and exported TIFF names retain the `-spektra.tif` suffix. In Activity Monitor and the Dock, look for **SpektraLab LR Bridge**.
+   ```sh
+   scripts/build_bridge.sh --release
+   ```
 
-## Develop, re-edit and batch save
+3. **Install the app and plug-in.** The final command verifies the deployed Lua plug-in copy.
 
-1. **First print.** Select an online RAW and choose **Develop in Spectral Film Simulation (RAW)...** from Lightroom’s plug-in extras. Pick a film and paper, adjust the print and click **Save to Lightroom**.
-2. **Re-edit.** Select a returned TIFF and choose **Re-edit in Spectral Film Simulation...**. Keep **New Stacked Version** for another print, or select **Overwrite Existing TIFF** to update the same catalog photo.
-3. **Batch.** Select several RAWs and open the Develop command. Adjust one frame, click **Sync to All…**, choose whether to include exposure, then confirm. Click **Batch Save to Lightroom** to render the selected frames.
+   ```sh
+   mkdir -p "$HOME/Applications"
+   ditto "SpektraLab/app/SpektraLab/build/LRBridge/Build/Products/Release-maccatalyst/SpektraLab LR Bridge.app" "$HOME/Applications/SpektraLab LR Bridge.app"
+   scripts/install_plugin.sh
+   scripts/install_plugin.sh --check
+   ```
 
-**Overwrite preview in Lightroom Classic 15.2.** Overwrite updates the TIFF on disk and its Revision metadata immediately. The Library thumbnail can still show the previous render. Select the TIFF and choose **Library → Previews → Build Standard-Sized Previews**, or restart Lightroom Classic. New Stacked Version remains the default.
+4. **Enable the plug-in in Lightroom Classic.** Open **File → Plug-in Manager**, enable **Spectral Film Simulation**, and select `~/Applications/SpektraLab LR Bridge.app` in its settings. Reload the plug-in if Lightroom was already open. The bridge has its own bundle ID and recipe store and can coexist with a standalone SpektraLab installation.
 
-## Repository and local tests
+## In Lightroom Classic
 
-The outer repository (`main`) contains the Lua plug-in, installer and tests. Its `SpektraLab` submodule pins the bridge code from `feat/lr-bridge`. The plug-in manages catalog updates and the bridge renders TIFFs and publishes recipe revisions. See the [session protocol](docs/session-protocol.md) for the request and result formats.
+Both commands appear in the **Library** menu and under **File → Plug-in Extras**. Keep the original RAW online. A Smart Preview alone is insufficient, and Lightroom Develop adjustments do not carry into the darkroom.
+
+1. **First print.** Select a RAW and choose **Develop in Spectral Film Simulation (RAW)...**. Pick a film and paper in the neutral-gray darkroom. Enable **Film Edge** for stock markings and perforations, then click **Save to Lightroom**.
+2. **Re-edit.** Select a returned TIFF and choose **Re-edit in Spectral Film Simulation...**. Adjust that print’s recipe and save a new stacked version, or overwrite the selected TIFF.
+3. **Batch.** Select several RAWs and run the Develop command. Adjust one frame, click **Sync to All…**, choose whether to include exposure, then click **Batch Save to Lightroom**.
+
+In the Metadata panel, select the **Spectral Film Simulation** tagset to see Film, Paper, Film Edge, Recipe Key and Revision.
+
+## Names kept for compatibility
+
+Lightroom’s menus and metadata tagset and the bridge window use **Spectral Film Simulation**. Existing installations and catalogs retain these identifiers.
+
+| Component | Name or identifier |
+| --- | --- |
+| Bridge app · bundle ID | `SpektraLab LR Bridge.app` · `com.spektralab.mac.lrbridge` |
+| Activity Monitor process | **SpektraLab LR Bridge** |
+| Plug-in folder · toolkit ID | `SpektraLRBridge.lrplugin` · `com.spektralab.lrbridge` |
+| TIFF filename suffix | `-spektra.tif` |
+
+## Lightroom Classic 15.2 & known limitations
+
+Overwriting a TIFF requires matching pixel dimensions and immediately updates the file on disk and its Revision. The Library thumbnail can still show the previous print in Lightroom Classic 15.2. Select the TIFF and choose **Library → Previews → Build Standard-Sized Previews**, or restart Lightroom Classic. For this reason, **New Stacked Version** is the default. The bridge runs only on Apple Silicon Macs.
+
+## Repository and tests
+
+The outer repository (`main`) contains the Lua plug-in, installer and tests. The `SpektraLab` submodule pins a commit from `feat/lr-bridge`. The plug-in updates the catalog while the bridge renders TIFFs and saves recipe revisions. Request and result formats are documented in the [session protocol](docs/session-protocol.md).
+
+You can skip these tests when building and using the plug-in.
 
 ```sh
 scripts/test_plugin.sh
@@ -52,10 +89,12 @@ python3 scripts/test_bridge.py
 scripts/test_plugin.sh --contract
 ```
 
-The first command checks Lua 5.1, the Swift manifest reader and installer scenarios. The remaining commands build the Debug bridge, exercise it in an isolated home and verify the Lua-to-bridge contract. The bridge test fetches and verifies the Nikon fixture used by the contract test.
+The first command checks the Lua 5.1 plug-in, the Swift session-manifest reader and installer scenarios. The remaining commands build the Debug bridge, exercise it in a temporary home directory and verify the Lua-to-bridge contract. The bridge test downloads and verifies the Nikon fixture used by the contract test.
 
 ## Credits and license
 
-[JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab) supplies the C++20/Metal GPU engine, film controls, Film Edge rendering and desktop darkroom. Andrea Volpato’s [andreavolpato/spektrafilm](https://github.com/andreavolpato/spektrafilm) provides the 81-wavelength physical model, measured film and paper profiles, and print and scan model.
+Thank you to [JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab) for the C++20/Metal GPU engine, film controls, Film Edge rendering and desktop darkroom framework.
 
-The plug-in code is licensed under GPL-3.0-or-later. See [LICENSE](LICENSE) for the GPL v3 text and the [upstream notice](SpektraLab/LICENSE/NOTICE.md) for asset licenses, including CC BY-SA 4.0 for the spektrafilm profiles and their derivatives.
+Thank you to Andrea Volpato for the 81-wavelength physical model, measured film and paper profiles, and print and scan models in [andreavolpato/spektrafilm](https://github.com/andreavolpato/spektrafilm).
+
+The plug-in and SpektraLab bridge engine use **GPL-3.0-or-later**. See [LICENSE](LICENSE). The spektrafilm profile data and their derivatives use **CC BY-SA 4.0**. See the [upstream notice](SpektraLab/license/NOTICE.md).

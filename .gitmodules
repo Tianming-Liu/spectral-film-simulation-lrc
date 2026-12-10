@@ -1,4 +1,4 @@
 [submodule "SpektraLab"]
 	path = SpektraLab
-	url = https://github.com/JamesQiu2005/SpektraLab.git
+	url = https://github.com/Tianming-Liu/SpektraLab.git
 	branch = feat/lr-bridge

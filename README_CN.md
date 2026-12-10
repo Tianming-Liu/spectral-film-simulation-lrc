@@ -1,49 +1,86 @@
-[English](README.md) | 简体中文
+<h1 align="center">Spectral Film Simulation · Lightroom Classic 光谱胶片模拟插件</h1>
 
-<p align="center"><img src="docs/images/lrc-bridge-darkroom.png" alt="桥接暗房中打开了两张 RAW，主画面预览极光在 Portra 400 胶片与 Portra Endura 相纸上的成像效果"></p>
+<p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-# Lightroom Classic 物理光谱胶片模拟插件
+<p align="center">
+  <img src="https://img.shields.io/badge/Apple_Silicon-macOS_14%2B-555?style=flat-square&amp;labelColor=555" alt="Apple Silicon · macOS 14+">
+  <img src="https://img.shields.io/badge/tested-Lightroom_Classic_15.2-555?style=flat-square&amp;labelColor=555" alt="tested · Lightroom Classic 15.2">
+  <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-555?style=flat-square&amp;labelColor=555" alt="license · GPL-3.0-or-later">
+</p>
 
-在 Adobe Lightroom Classic 中调用独立的 SpektraLab Metal GPU 引擎，用 81 个波长计算光线穿过胶片、在相纸上成像的过程。模拟依据胶片与相纸的实测特性和厂商数据表，能表达普通 3D LUT 或预设滤镜难以描述的曝光与印放变化。
+Spectral Film Simulation 为 Adobe Lightroom Classic 提供独立的 Metal 暗房，直接从原始 RAW 显影。常规 3D LUT 或预设调整 Lightroom 的渲染结果；桥接则以 5 nm 为间隔，在 81 个波长上模拟胶片曝光与相纸印放。模型使用 spektrafilm 的胶片与相纸实测特性数据，也提供 SpektraLab 依据厂商公开数据表数字化的其他胶卷。
+
+<p align="center"><img src="docs/images/lrc-bridge-darkroom.png" width="840" alt="暗房中极光画面的印放预览与胶片控制面板"></p>
+<p align="center"><em>桥接暗房：极光画面，胶片 Portra 400，相纸 Portra Endura。</em></p>
 
 ## 从 RAW 到相纸
 
-- **图像与目录。** 从原始 RAW 全分辨率显影，返回 16 位 ROMM RGB（ProPhoto RGB）TIFF，采用 ZIP/Deflate 无损压缩。Lightroom 将新版本堆叠在原图上方，并继承星标、色标和层级关键词。
-- **配方与版本。** 每张 TIFF 都记录对应的配方修订版本，二次编辑时可以从某一次印放的设置继续调整。默认新建堆叠版本，也可覆盖所选 TIFF。打开 **Spectral Film Simulation** 元数据面板即可查看 Film、Paper、Film Edge、Recipe Key 和 Revision。
-- **暗房与批处理。** 在贴合 Lightroom Classic 的中性灰暗房内选择胶片与相纸，通过 Film Edge 添加片边字样和齿孔。同一批照片可以同步参数、一次保存。
-- **文件名与虚拟副本。** 桥接支持 Unicode 组合及分解形式（NFC/NFD）的文件名。即使指向同一张 RAW，不同虚拟副本（Virtual Copy）也使用各自的配方键。
+| 环节 | 结果 |
+| --- | --- |
+| 输入 | 桥接独立解码原始 RAW，不读取 Lightroom「修改照片」参数。原件离线或仅有智能预览时会拒绝处理。 |
+| 计算 | 以 5 nm 为步进，在 81 个波长上计算光线经过胶片与相纸的成像过程。 |
+| 文件 | 全分辨率 16 位 ROMM RGB（ProPhoto RGB）TIFF，采用 ZIP/Deflate 无损压缩。 |
+| 目录 | Lightroom 将新 TIFF 堆叠在原图上方，并复制星标、色标与层级关键词。 |
+
+每张 TIFF 都记录自己的配方修订。**Re-edit** 从该修订继续，默认选择 **New Stacked Version**。仅当像素尺寸一致时，才可选择 **Overwrite Existing TIFF**。虚拟副本各自拥有独立配方键，文件名兼容 Unicode NFC 与 NFD 两种形式。
 
 ## 构建与安装
 
-目前仅支持运行 macOS 14 或更高版本的 Apple Silicon Mac（`arm64`）。构建需要 Xcode 27 或更高版本、Metal 工具链与 Python 3。已在 M4 Mac 上使用 Adobe Lightroom Classic 15.2 验证往返流程。
+**仅支持 Apple Silicon（`arm64`），要求 macOS 14 或更高版本。** 构建需要 Xcode 27、Metal 工具链与 Python 3。如缺少 Metal 编译器，请运行 `xcodebuild -downloadComponent MetalToolchain`。往返流程已在 M4 Mac 与 Adobe Lightroom Classic 15.2 上验证。
 
-将 `<your-github-username>` 替换为仓库所有者的 GitHub 用户名。如果 Xcode 缺少 Metal 编译器，先运行 `xcodebuild -downloadComponent MetalToolchain`。
+1. **克隆仓库与子模块。**
 
-```sh
-git clone --recursive 'https://github.com/<your-github-username>/spectral-film-simulation-lrc.git'
-cd spectral-film-simulation-lrc
-scripts/build_bridge.sh --release
-mkdir -p "$HOME/Applications"
-ditto "SpektraLab/app/SpektraLab/build/LRBridge/Build/Products/Release-maccatalyst/SpektraLab LR Bridge.app" "$HOME/Applications/SpektraLab LR Bridge.app"
-scripts/install_plugin.sh
-scripts/install_plugin.sh --check
-```
+   ```sh
+   git clone --recursive https://github.com/Tianming-Liu/spectral-film-simulation-lrc.git && cd spectral-film-simulation-lrc
+   ```
 
-打开 Lightroom Classic 的「文件 → 增效工具管理器」，启用 **Spectral Film Simulation**，在插件设置中选择 `~/Applications/SpektraLab LR Bridge.app`。桥接使用独立的应用包、Bundle ID 与配方存储，可与原版 `/Applications/SpektraLab.app` 隔离共存。
+2. **构建发布版桥接应用。**
 
-**升级时的名称兼容性。** Lightroom 菜单、插件显示名、元数据标签集和桥接窗口标题均使用 **Spectral Film Simulation**。为保留已有目录的自定义元数据、偏好设置及原地升级能力，桥接沿用 Bundle ID（`com.spektralab.mac.lrbridge`），插件沿用目录名（`SpektraLRBridge.lrplugin`）和标识符（`com.spektralab.lrbridge`），输出沿用 `-spektra.tif` 后缀。在活动监视器和 Dock 中，桥接仍显示为 **SpektraLab LR Bridge**。
+   ```sh
+   scripts/build_bridge.sh --release
+   ```
 
-## 首次显影、二次编辑与批量保存
+3. **安装桥接应用与插件。** 最后一条命令校验已部署的 Lua 插件副本。
 
-1. **首次显影。** 选中一张原始文件在线的 RAW，在 Lightroom 增效工具菜单选择 **Develop in Spectral Film Simulation (RAW)...**。选好胶片和相纸，调整画面，点击 **Save to Lightroom**。
-2. **二次编辑。** 选中返回的 TIFF，选择 **Re-edit in Spectral Film Simulation...**。保留 **New Stacked Version** 可新增一个堆叠版本，选择 **Overwrite Existing TIFF** 可更新目录中的同一张照片。
-3. **批量保存。** 选中多张 RAW，执行首次显影命令。调好其中一张，点击 **Sync to All…**，选择是否一并同步曝光并确认，再点击 **Batch Save to Lightroom**。
+   ```sh
+   mkdir -p "$HOME/Applications"
+   ditto "SpektraLab/app/SpektraLab/build/LRBridge/Build/Products/Release-maccatalyst/SpektraLab LR Bridge.app" "$HOME/Applications/SpektraLab LR Bridge.app"
+   scripts/install_plugin.sh
+   scripts/install_plugin.sh --check
+   ```
 
-**Lightroom Classic 15.2 的覆盖预览。** 原地覆盖会立即更新磁盘 TIFF 和 Revision 元数据，图库缩略图仍可能显示上一次的画面。选中 TIFF，执行「图库 › 预览 › 构建标准大小预览」（Library → Previews → Build Standard-Sized Previews），或重启 Lightroom Classic。默认写入模式因此保留为新建堆叠版本。
+4. **在 Lightroom Classic 中启用插件。** 打开「文件 → 增效工具管理器」，启用 **Spectral Film Simulation**，在插件设置中选择 `~/Applications/SpektraLab LR Bridge.app`。若 Lightroom 已经打开，请重新载入插件。桥接有独立的 Bundle ID 与配方存储，可与单独安装的 SpektraLab 共存。
 
-## 仓库结构与本地测试
+## 在 Lightroom Classic 中使用
 
-外层主仓（`main`）包含 Lua 插件、安装脚本和测试。`SpektraLab` 子模块固定桥接分支 `feat/lr-bridge` 的具体提交。插件负责更新 Lightroom 目录，桥接负责渲染 TIFF 和保存配方修订版本。请求与返回结果的格式见[会话协议](docs/session-protocol.md)。
+「图库」菜单和「文件 → 增效工具」均提供以下两条命令，菜单名称随界面语言而异。请保持原始 RAW 在线。仅有智能预览时无法处理，Lightroom「修改照片」参数也不会传入暗房。
+
+1. **首次印放。** 选择 RAW，执行 **Develop in Spectral Film Simulation (RAW)...**。在中性灰暗房中选择胶片与相纸，按需开启 **Film Edge** 添加片边字样和齿孔，然后点击 **Save to Lightroom**。
+2. **二次编辑。** 选中返回的 TIFF，执行 **Re-edit in Spectral Film Simulation...**。调整这次印放的配方后，可新建堆叠版本，也可覆盖所选 TIFF。
+3. **批量保存。** 选中多张 RAW，执行首次显影命令。调好一张后点击 **Sync to All…**，选择是否一并同步曝光，再点击 **Batch Save to Lightroom**。
+
+在元数据面板中选择 **Spectral Film Simulation** 标签集，即可查看 Film、Paper、Film Edge、Recipe Key 和 Revision。
+
+## 为兼容保留的名称
+
+Lightroom 菜单、元数据标签集及桥接窗口均显示 **Spectral Film Simulation**。为兼容已有安装和目录，保留以下标识。
+
+| 组件 | 名称或标识 |
+| --- | --- |
+| 桥接应用 · Bundle ID | `SpektraLab LR Bridge.app` · `com.spektralab.mac.lrbridge` |
+| 活动监视器进程 | **SpektraLab LR Bridge** |
+| 插件目录 · 工具包 ID | `SpektraLRBridge.lrplugin` · `com.spektralab.lrbridge` |
+| TIFF 文件名后缀 | `-spektra.tif` |
+
+## 已知边界
+
+原地覆盖要求像素尺寸一致，磁盘上的 TIFF 和 Revision 会立即更新。Lightroom Classic 15.2 的图库缩略图仍可能显示旧图。选中 TIFF，执行「图库 → 预览 → 构建标准大小预览」，或重启 Lightroom Classic。因此，默认保存方式为 **New Stacked Version**。桥接仅支持 Apple Silicon Mac。
+
+## 仓库结构与测试
+
+外层主仓（`main`）包含 Lua 插件、安装脚本与测试。`SpektraLab` 子模块固定到 `feat/lr-bridge` 分支的具体提交。插件负责更新目录，桥接负责渲染 TIFF 和保存配方修订。请求与返回结果的格式见[会话协议](docs/session-protocol.md)。
+
+如果只需构建与使用插件，可跳过以下测试。
 
 ```sh
 scripts/test_plugin.sh
@@ -52,10 +89,12 @@ python3 scripts/test_bridge.py
 scripts/test_plugin.sh --contract
 ```
 
-第一条命令检查 Lua 5.1、Swift 会话清单读取和安装流程。后续命令依次构建 Debug 桥接、在隔离的用户目录中测试桥接，并验证 Lua 与桥接之间的协议。桥接测试会下载并校验协议测试使用的 Nikon 样片。
+第一条命令检查 Lua 5.1 插件、Swift 会话清单读取器及安装场景。后续命令依次构建 Debug 桥接应用、在临时用户目录中运行桥接测试，并验证 Lua 与桥接之间的协议。桥接测试会下载并校验协议测试所用的 Nikon 样片。
 
 ## 上游致谢与开源协议
 
-感谢 [JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab) 提供 C++20 / Metal GPU 引擎、胶片控制、Film Edge 片边渲染和桌面暗房框架。感谢 Andrea Volpato 的 [andreavolpato/spektrafilm](https://github.com/andreavolpato/spektrafilm) 提供 81 波长物理光谱模型、实测胶片与相纸特性，以及印放与扫描模型。
+感谢 [JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab) 提供 C++20/Metal GPU 引擎、胶片控制、Film Edge 片边渲染与桌面暗房框架。
 
-插件代码采用 GPL-3.0-or-later 协议，GPL v3 全文见 [LICENSE](LICENSE)。上游数据另有授权，其中 spektrafilm 配置数据及其衍生物采用 CC BY-SA 4.0，详见[上游授权说明](SpektraLab/LICENSE/NOTICE.md)。
+感谢 Andrea Volpato 的 [andreavolpato/spektrafilm](https://github.com/andreavolpato/spektrafilm) 提供 81 波长物理光谱模型、胶片与相纸实测特性数据，以及印放与扫描模型。
+
+插件与 SpektraLab 桥接引擎采用 **GPL-3.0-or-later**，协议全文见 [LICENSE](LICENSE)。spektrafilm 特性数据及其衍生物采用 **CC BY-SA 4.0**，详见[上游授权说明](SpektraLab/license/NOTICE.md)。
