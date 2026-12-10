@@ -1,4 +1,4 @@
-"""Manage one Lightroom menu binding. Invoked only for explicit shortcut actions."""
+"""Manage the Lightroom menu binding selected by the installer (default: Command+E, @e)."""
 import ctypes as ct
 import fcntl
 import json

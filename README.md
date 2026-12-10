@@ -65,7 +65,9 @@ scripts/install_plugin.sh --with-shortcuts --shortcut '@k'
 scripts/install_plugin.sh --remove-shortcuts
 ```
 
-The default is Control+Option+S (`^~s`). Combine distinct modifiers `^` Control, `~` Option, `$` Shift or `@` Command with a lowercase ASCII letter or digit. The installer records ownership of the exact menu binding in `com.adobe.LightroomClassicCC7`. It preserves unclaimed bindings, including identical ones, and reports conflicts when a binding has changed. Close the system shortcut editor while installing. Restart Lightroom and check the menu and shortcut in your current module. Removal alone leaves the plug-in installed. Combine removal with `--uninstall` to remove both. Ordinary uninstall keeps the binding.
+The default Command+E (`@e`, ⌘E) overrides Lightroom Classic’s built-in “Edit in Adobe Photoshop” shortcut. Use `--shortcut` to choose another key or `--remove-shortcuts` to restore the Photoshop shortcut.
+
+Combine distinct modifiers `^` Control, `~` Option, `$` Shift or `@` Command with a lowercase ASCII letter or digit. The installer records ownership of the exact menu binding in `com.adobe.LightroomClassicCC7`. It preserves unclaimed bindings, including identical ones, and reports conflicts when a binding has changed. Close the system shortcut editor while installing. Restart Lightroom and check the menu and shortcut in your current module. Removal alone leaves the plug-in installed. Combine removal with `--uninstall` to remove both. Ordinary uninstall keeps the binding.
 
 
 1. **First print.** Select a RAW and choose **Develop in Spectral Film Simulation (RAW)...**. Pick a film and paper in the neutral-gray darkroom. Enable **Film Edge** for stock markings and perforations, then click **Save to Lightroom**.

@@ -38,7 +38,7 @@ if [[ -n "$action" ]]; then
         mode=none
         if $force; then invalid --force; fi
     fi
-    shortcut=${shortcut:-^~s}
+    shortcut=${shortcut:-@e}
     export LC_ALL=C
     pattern='^([~^$@]+)([a-z0-9])$'
     [[ "$shortcut" =~ $pattern ]] || invalid 'expected modifiers and one lowercase ASCII letter or digit'

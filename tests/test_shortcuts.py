@@ -65,7 +65,7 @@ assert not prefs.exists() and (dest / "foreign").exists()
 (dest / "foreign").unlink()
 dest.rmdir()
 run("--with-shortcuts")
-check(dict(root, **{key: dict(siblings, **{menu: "^~s"})}))
+check(dict(root, **{key: dict(siblings, **{menu: "@e"})}))
 stamp = prefs.stat().st_mtime_ns
 run("--with-shortcuts")
 assert prefs.stat().st_mtime_ns == stamp
@@ -81,9 +81,9 @@ seed({"Other": True})
 run("--with-shortcuts")
 run("--uninstall", "--remove-shortcuts")
 check({"Other": True})
-for value in ["@j", "^~s", 42]:
+for value in ["@j", "@e", 42]:
     seed({key: {menu: value}})
-    run("--with-shortcuts", code=0 if value == "^~s" else 1)
+    run("--with-shortcuts", code=0 if value == "@e" else 1)
     run("--remove-shortcuts", code=1)
     check({key: {menu: value}})
 seed(root)
