@@ -43,6 +43,7 @@ swiftc -module-cache-path "$build/m3/swift-cache" -D SPK_LR_BRIDGE \
 "$build/m3/manifest_check" "$valid_dir/session.json" "$work"/*/session.json
 (
     export HOME="$work/测试 User"
+    export SPK_SHORTCUT_TEST=1 SPK_SHORTCUT_FIXTURE="$HOME/shortcuts.plist"
     dest="$HOME/Library/Application Support/Adobe/Lightroom/Modules/SpektraLRBridge.lrplugin"
     install=scripts/install_plugin.sh
     "$install" --dry-run
@@ -81,6 +82,7 @@ SH
     "$install" --force
     "$install" --check
     "$install" --uninstall
+    PYTHONDONTWRITEBYTECODE=1 python3 tests/test_shortcuts.py
     echo 'Installer scenarios passed (isolated Unicode HOME)'
 )
 if $contract; then

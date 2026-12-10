@@ -18,6 +18,129 @@ local function has(a,s)
     for _,v in ipairs(a.dialogs) do if (v[1]..(v[2] or '')):find(s,1,true) then return true end end
 end
 return function(test)
+    test('smart dispatches one branch from a single snapshot, or cancels without side effects',function()
+        for _,invalid in ipairs{false,true} do
+            for _,choice in ipairs{'ok','other','cancel','closed'} do
+                local a,p,b=setup();local d=derivative(a,p,'/images/edition.tif')
+                a.selected={d,p}
+                if invalid then table.insert(a.selected,a:photo('/images/scan.jpg','JPEG')) end
+                function a:smartChoice(title,details)
+                    assert(title:find('RAW 1 张') and title:find('TIFF 1 张'))
+                    assert((details:find('/images/scan.jpg',1,true)~=nil)==invalid)
+                    self.selected={}
+                    return choice
+                end
+                run(a,b,'smart')
+                if choice=='ok' or choice=='other' then
+                    assert(a.manifest.mode==(choice=='ok' and 'develop' or 're_edit'))
+                    local item=a.manifest.items[1]
+                    assert(#a.manifest.items==1 and item.rawPath==p.path and #a.commands==1)
+                    assert((item.existingTiffPath==d.path)==(choice=='other'))
+                else
+                    assert(not next(a.dirs) and not next(a.prefs.pending) and #a.commands==0)
+                    assert(a.privateWrites==0 and a.writes==0 and a.adds==0)
+                end
+            end
+        end
+    end)
+    test('smart selects the only actionable verb and discloses invalid paths',function()
+        for _,edit in ipairs{true,false} do
+            for _,accept in ipairs{true,false} do
+                local a,p,b=setup();local d=derivative(a,p,'/images/edit.tif')
+                local invalid=a:photo('/images/scan.tif','TIFF')
+                a.selected={invalid,edit and d or p}
+                function a:confirm(title,details,verb,cancel,...)
+                    assert(select('#',...)==0 and cancel=='取消' and details:find(invalid.path,1,true))
+                    assert(verb==(edit and '只重编辑衍生 TIFF' or '只处理原 RAW'))
+                    return accept
+                end
+                run(a,b,'smart')
+                if accept then assert(a.manifest.mode==(edit and 're_edit' or 'develop'))
+                else assert(not next(a.dirs) and a.privateWrites==0 and a.adds==0 and #a.commands==0) end
+            end
+        end
+    end)
+    test('smart rejects catalog changes before recovery and identity changes before any set',function()
+        for _,field in ipairs{'catalog','path','format','key','uuid','rev','owner'} do
+            local a,p,b=setup();local q=a:photo('/images/second.NEF')
+            a.selected={p,q,a:photo('/img/scan.tif','TIFF')}
+            function a:confirm()
+                if field=='catalog' then self.catalog='/other/catalog' else q[field]='changed' end
+                return true
+            end
+            if field=='catalog' then b.recover=function()error('unexpected recovery')end end
+            local ok,err=pcall(b.run,b,'smart')
+            assert(not ok and tostring(err):find('重新选择',1,true))
+            assert(not p.key and not next(a.prefs.pending) and #a.commands==0)
+        end
+    end)
+    test('smart validates both buckets, batch order, and rejects invalid or offline selections',function()
+        for _,mode in ipairs{'develop','re_edit'} do
+            local a,p,b=setup();local q=a:photo('/images/second.DNG','DNG')
+            p.smart=true
+            a.selected={q,p}
+            if mode=='re_edit' then a.selected={derivative(a,q,'/q.tif'),derivative(a,p,'/p.tif')} end
+            run(a,b,'smart')
+            assert(a.manifest.mode==mode and #a.manifest.items==2)
+            assert(a.manifest.items[1].rawPath==q.path and a.manifest.items[2].rawPath==p.path)
+        end
+        local a,p,b=setup();local d=derivative(a,p,'/images/edit.tif')
+        p.online=false;p.smart=true
+        local bad=a:photo('/images/bad.NEF');bad.rev='broken'
+        a.selected={d,p,bad,a:photo('/images/scan.tif','TIFF')}
+        run(a,b,'smart')
+        assert(has(a,'以下照片无法处理') and has(a,'接回原卷') and has(a,bad.path) and has(a,d.path))
+        assert(not next(a.dirs) and a.privateWrites==0 and a.writes==0 and #a.commands==0)
+    end)
+    test('smart rejects invalid derivative identities, stale revisions and ambiguous source groups',function()
+        for _,issue in ipairs{'key','owner','rev','duplicate','offline','date','unwritable','missing'} do
+            local a,p,b=setup();local d=derivative(a,p,'/images/edit.tif');a.selected={d}
+            if issue=='duplicate' then a.selected[2]=derivative(a,p,'/images/duplicate.tif')
+            elseif issue=='offline' then p.online=false
+            elseif issue=='date' then p.dateTimeOriginalISO8601='invalid'
+            elseif issue=='unwritable' then a.readOnlyPath='/images'
+            elseif issue=='missing' then d.owner=a:uuid()
+            else d[issue]='broken' end
+            run(a,b,'smart')
+            assert(has(a,'以下照片无法处理') and has(a,d.path))
+            assert(not next(a.prefs.pending) and not next(a.dirs) and #a.commands==0)
+            assert(a.writes==0 and a.privateWrites==0 and a.adds==0)
+        end
+    end)
+    test('smart keeps actionable TIFF with offline source issue and checks revision after selection',function()
+        for _,mutate in ipairs{true,false} do
+            local a,p,b=setup()
+            local q=a:photo('/other/source.NEF')
+            local d=derivative(a,p,'/images/edit.tif')
+            local e=derivative(a,q,'/other/edit.tif')
+            q.online=false
+            a.selected={d,e}
+            function a:confirm(_,details,verb)
+                assert(verb=='只重编辑衍生 TIFF' and details:find(e.path,1,true) and details:find(q.path,1,true))
+                if mutate then d.rev=a:uuid() end
+                return true
+            end
+            if mutate then
+                assert(not pcall(b.run,b,'smart') and not next(a.prefs.pending) and #a.commands==0)
+            else
+                run(a,b,'smart')
+                assert(#a.manifest.items==1 and a.manifest.items[1].existingTiffPath==d.path)
+            end
+        end
+    end)
+    test('smart master/copy ownership, empty selection, and wholly offline cases',function()
+        local a,p,b=setup();local q=a:photo(p.path);q.copy='Copy'
+        p.key=a:uuid();p.owner=p.uuid;q.key=p.key;q.owner=p.uuid;a.selected={q,p}
+        run(a,b,'smart');assert(p.key~=q.key and q.owner==q.uuid)
+        for _,kind in ipairs{'empty','JPEG','TIFF','offline','preview'} do
+            local aa,pp,bb=setup()
+            if kind=='empty' then aa.noTarget=true
+            elseif kind=='offline' or kind=='preview' then pp.online=false;pp.smart=kind=='preview'
+            else pp.format=kind end
+            run(aa,bb,'smart');assert(has(aa,kind=='empty' and '请先选择照片' or '以下照片无法处理'))
+            assert(not next(aa.dirs) and aa.writes==0 and aa.privateWrites==0 and aa.adds==0 and #aa.commands==0)
+        end
+    end)
     test('selection guards, mixed confirmation and zero cancel side effects',function()
         local a,p,b=setup()
         a.noTarget=true;run(a,b);assert(has(a,'请先选择'))
@@ -58,7 +181,7 @@ return function(test)
         local store=S.new(a);local doc={bridgeSchema=1,recipeKey=p.key,revision=d.rev,
             source={rawPath=p.path,lrPhotoUuid=old,virtualCopyName=J.null}}
         a:atomic(store.support..'/recipes/'..p.key..'/'..d.rev..'.json',J.encode(doc))
-        assert(b:source(d)==p)
+        assert(b:source(d).photo==p)
         local q=a:photo(p.path);q.owner=q.uuid;q.key=p.key
         assert(not b:source(d))
         d.rev='../../escape';assert(not b:source(d))

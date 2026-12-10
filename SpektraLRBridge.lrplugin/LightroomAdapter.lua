@@ -108,6 +108,9 @@ end
 function A:message(title,body) Dialog.message(title,body or '','info') end
 function A:bezel(msg) Dialog.showBezel(msg,4) end
 function A:confirm(title,body,ok,cancel) return Dialog.confirm(title,body,ok,cancel)=='ok' end
+function A:smartChoice(title,body)
+    return Dialog.confirm(title,body,'只处理原 RAW','取消','只重编辑衍生 TIFF')
+end
 function A:allowBusy(pid)
     local LrView=import 'LrView'
     local result=Dialog.presentModalDialog {title='Spectral Film Simulation',actionVerb='取消',cancelVerb='< exclude >',

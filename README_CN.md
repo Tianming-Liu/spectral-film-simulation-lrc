@@ -53,7 +53,20 @@ Spectral Film Simulation 为 Adobe Lightroom Classic 提供独立的 Metal 暗�
 
 ## 在 Lightroom Classic 中使用
 
-「图库」菜单和「文件 → 增效工具」均提供以下两条命令，菜单名称随界面语言而异。请保持原始 RAW 在线。仅有智能预览时无法处理，Lightroom「修改照片」参数也不会传入暗房。
+「图库」菜单和「文件 → 增效工具」均提供三条命令，菜单名称随界面语言而异。请保持原始 RAW 在线。仅有智能预览时无法处理，Lightroom「修改照片」参数也不会传入暗房。
+
+首项 **Open in Spectral Film Simulation...** 自动将原 RAW 转入显影，将带有效修订标记的衍生 TIFF 转入重编辑。两类同时可用时请选择一类或取消。对话框按可执行数计数，并列出跳过项的路径和原因。其后依次保留 Develop 和 Re-edit 两个手动入口。
+
+默认安装会复制插件，开发时可用 `--link` 创建符号链接。快捷键需显式启用。
+
+```sh
+scripts/install_plugin.sh --link --with-shortcuts
+scripts/install_plugin.sh --with-shortcuts --shortcut '@k'
+scripts/install_plugin.sh --remove-shortcuts
+```
+
+默认 Control+Option+S（`^~s`）。可组合不重复的修饰符 `^` Control、`~` Option、`$` Shift、`@` Command，末尾接一个 ASCII 小写字母或数字。工具在 `com.adobe.LightroomClassicCC7` 中设置该菜单键并记录归属，保留原有绑定（包括同值绑定）。遇到已占用或手动更改的绑定会报告冲突。安装时请关闭系统快捷键编辑面板；重启 Lightroom 后在当前模块检查菜单并按键验证。单独移除快捷键会保留插件，配合 `--uninstall` 可同时移除两者。单独卸载插件会保留快捷键。
+
 
 1. **首次印放。** 选择 RAW，执行 **Develop in Spectral Film Simulation (RAW)...**。在中性灰暗房中选择胶片与相纸，按需开启 **Film Edge** 添加片边字样和齿孔，然后点击 **Save to Lightroom**。
 2. **二次编辑。** 选中返回的 TIFF，执行 **Re-edit in Spectral Film Simulation...**。调整这次印放的配方后，可新建堆叠版本，也可覆盖所选 TIFF。

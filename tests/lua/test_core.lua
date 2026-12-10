@@ -8,8 +8,20 @@ return function(test)
         assert(info.LrPluginName=='Spectral Film Simulation')
         assert(require('MetadataTagset').title=='Spectral Film Simulation' and require('MetadataTagset').id=='spektralab')
         for _,menu in ipairs{info.LrExportMenuItems,info.LrLibraryMenuItems} do
-            assert(#menu==2 and menu[1].title=='Develop in Spectral Film Simulation (RAW)...' and menu[2].title=='Re-edit in Spectral Film Simulation...')
+            assert(#menu==3 and menu[1].file=='OpenSmart.lua' and menu[1].title=='Open in Spectral Film Simulation...' and menu[2].title=='Develop in Spectral Film Simulation (RAW)...' and menu[3].title=='Re-edit in Spectral Film Simulation...')
             for _,entry in ipairs(menu) do assert(entry.enabledWhen=='photosSelected' and loadfile('SpektraLRBridge.lrplugin/'..entry.file)) end
+        end
+        local previous=package.loaded.LightroomAdapter
+        for i,mode in ipairs{'smart','develop','re_edit'} do
+            local called
+            package.loaded.LightroomAdapter={start=function(value)called=value end}
+            dofile('SpektraLRBridge.lrplugin/'..info.LrLibraryMenuItems[i].file)
+            assert(called==mode)
+        end
+        package.loaded.LightroomAdapter=previous
+        for _,row in ipairs{{'RAW','','develop'},{'DNG',nil,'develop'},{'TIFF','bad','re_edit'},
+            {'RAW','bad','re_edit'},{'JPEG','bad','re_edit'},{'TIFF'},{'JPEG'}} do
+            assert(C.category{format=row[1],rev=row[2],key='existing'}==row[3])
         end
         local fields=require('MetadataDef').metadataFieldsForPhotos
         assert(#fields==6 and #require('MetadataTagset').items==5)
@@ -100,7 +112,7 @@ return function(test)
         function native:addPhoto(path,source,position)
             assert(self.gate=='write' and path=='/new.tif' and source==photo and position=='above');return target
         end
-        local sdk={
+        local sdk={LrDialogs={},
             LrTasks={startAsyncTask=function() end},LrLogger=function()return {} end,LrApplication={activeCatalog=function()return native end},
             LrPathUtils={getStandardFilePath=function(k)return '/'..k end},
             LrFileUtils={exists=function()return 'file'end,isReadable=function()return true end},
@@ -121,6 +133,15 @@ return function(test)
         end
         assert(widths.appStatus==50 and widths.pendingText==28)
         local a=A.new()
+        for _,answer in ipairs{'ok','other','cancel','closed'} do
+            sdk.LrDialogs.confirm=function(t,d,yes,no,other)
+                assert(yes=='只处理原 RAW' and no=='取消' and other=='只重编辑衍生 TIFF')
+                return answer
+            end
+            assert(a:smartChoice('title','details')==answer)
+            sdk.LrDialogs.confirm=function(...)assert(select('#',...)==4);return answer end
+            assert(a:confirm('title','details','yes','no')==(answer=='ok'))
+        end
         assert(#a:selection()==0);native.sel=photo;assert(a:selection()[1]==photo)
         local d=a:describe(photo);assert(d.online and d.smart and d.copy=='My copy' and d.format=='RAW')
         a:privateWrite(function()a:set(photo,'recipeKey','K')end)

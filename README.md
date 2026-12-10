@@ -53,7 +53,20 @@ Each TIFF records its recipe revision. **Re-edit** resumes from that revision an
 
 ## In Lightroom Classic
 
-Both commands appear in the **Library** menu and under **File → Plug-in Extras**. Keep the original RAW online. A Smart Preview alone is insufficient, and Lightroom Develop adjustments do not carry into the darkroom.
+All three commands appear in the **Library** menu and under **File → Plug-in Extras**. Keep the original RAW online. A Smart Preview alone is insufficient, and Lightroom Develop adjustments do not carry into the darkroom.
+
+The first command, **Open in Spectral Film Simulation...**, routes original RAWs to Develop and marked TIFFs to Re-edit. With both kinds available, choose one group or cancel. The dialog counts eligible photos and lists skipped paths and reasons. The two manual commands follow in the order shown below.
+
+The installer copies the plug-in by default. Use `--link` for a development symlink. Shortcuts are opt-in.
+
+```sh
+scripts/install_plugin.sh --link --with-shortcuts
+scripts/install_plugin.sh --with-shortcuts --shortcut '@k'
+scripts/install_plugin.sh --remove-shortcuts
+```
+
+The default is Control+Option+S (`^~s`). Combine distinct modifiers `^` Control, `~` Option, `$` Shift or `@` Command with a lowercase ASCII letter or digit. The installer records ownership of the exact menu binding in `com.adobe.LightroomClassicCC7`. It preserves unclaimed bindings, including identical ones, and reports conflicts when a binding has changed. Close the system shortcut editor while installing. Restart Lightroom and check the menu and shortcut in your current module. Removal alone leaves the plug-in installed. Combine removal with `--uninstall` to remove both. Ordinary uninstall keeps the binding.
+
 
 1. **First print.** Select a RAW and choose **Develop in Spectral Film Simulation (RAW)...**. Pick a film and paper in the neutral-gray darkroom. Enable **Film Edge** for stock markings and perforations, then click **Save to Lightroom**.
 2. **Re-edit.** Select a returned TIFF and choose **Re-edit in Spectral Film Simulation...**. Adjust that print’s recipe and save a new stacked version, or overwrite the selected TIFF.

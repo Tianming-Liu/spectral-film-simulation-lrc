@@ -4,7 +4,7 @@ local M={}
 M.__index=M
 function M.new()
     return setmetatable({home='/private/home',temp='/private/tmp',catalog='/cats/test.lrcat',clock=1000,
-        files={},dirs={},library={},selected={},dialogs={},answers={},logs={},queue={},active={},
+        files={},dirs={},library={},selected={},dialogs={},answers={},choices={},logs={},queue={},active={},
         nextId=0,commands={},writes=0,privateWrites=0,adds=0,scopes={},sleepTicks=4,
         prefs={pending={},inheritMetadata=true,defaultWriteMode='new_version',keepFailedRequests=true,
             requestRetentionDays=7,bridgeAppPath='/Applications/Bridge.app'}},M)
@@ -21,7 +21,11 @@ function M:photo(path,format)
     self.files[path]={size=20,mtime=self.clock,text='pixels'}
     return p
 end
-function M:describe(p) return p end
+function M:describe(p)
+    local snapshot={}
+    for k,v in pairs(p) do snapshot[k]=v end
+    return snapshot
+end
 function M:identity(p) self:visible(p);return p end
 function M:selection() return self.noTarget and {} or self.selected end
 function M:byUuid(id)
@@ -79,6 +83,10 @@ function M:bezel(t) self:message(t) end
 function M:confirm(t,d,yes,no)
     self:message(t,d..' '..yes..' '..no)
     return table.remove(self.answers,1)==true
+end
+function M:smartChoice(title,details)
+    self:message(title,details)
+    return table.remove(self.choices,1)
 end
 function M:allowBusy(pid) return self:confirm('busy '..pid,'','仍然尝试启动','取消') end
 function M:now() return self.clock end

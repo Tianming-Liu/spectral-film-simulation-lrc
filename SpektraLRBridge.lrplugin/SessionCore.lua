@@ -37,6 +37,10 @@ function C.ascii(path)
 end
 function C.raw(p) return p.format=='RAW' or p.format=='DNG' end
 function C.derivative(p) return type(p.rev)=='string' and p.rev~='' end
+function C.category(p)
+    if C.derivative(p) then return 're_edit' end
+    if C.raw(p) then return 'develop' end
+end
 function C.sourceMatch(candidate,key)
     return C.raw(candidate) and not C.derivative(candidate) and C.key(candidate.key)==key and
         (not candidate.owner or candidate.owner=='' or C.uuid(candidate.owner)==C.uuid(candidate.uuid))

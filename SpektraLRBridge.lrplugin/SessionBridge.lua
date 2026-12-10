@@ -50,52 +50,72 @@ function B:prepare(mode)
     local raws,derivatives,issues,groups={},{},{},{}
     for _,photo in ipairs(selected) do
         local p=a:describe(photo)
-        if C.derivative(p) then
+        local category=C.category(p)
+        if category=='re_edit' then
             derivatives[#derivatives+1]=p
             local key=C.key(p.key)
             if key then
                 groups[key]=groups[key] or {}
                 table.insert(groups[key],pathOf(p))
             end
-        elseif C.raw(p) then raws[#raws+1]=p
+        elseif category=='develop' then raws[#raws+1]=p
         else issues[#issues+1]=pathOf(p)..'：非 RAW/DNG，已跳过' end
     end
     local develop=mode=='develop'
     if develop and #derivatives==#selected then
         a:message('这些是已生成的 Spectral Film Simulation 衍生图，请改用 Re-edit in Spectral Film Simulation...'); return
-    elseif not develop and #derivatives==0 then
+    elseif mode=='re_edit' and #derivatives==0 then
         a:message('请选择 Spectral Film Simulation 衍生图。处理原 RAW 请改用 Develop in Spectral Film Simulation (RAW)...'); return
     end
-    local jobs={}
-    for _,p in ipairs(develop and raws or derivatives) do
-        local source,err=p,reason(p)
-        if not develop and not err then
-            local group=groups[C.key(p.key)]
-            if group and #group>1 then err='相同配方请每次只选一张衍生图，分次 Re-edit'
-            else source,err=self:source(p) end
-        end
-        if source and not err then err=reason(source) end
-        if not err and not C.uuid(source.uuid) then err='原图缺少 Lightroom UUID' end
-        if not err then
-            local date,inferred
-            for _,field in ipairs({'dateTimeOriginalISO8601','dateTimeDigitizedISO8601','dateTimeISO8601'}) do
-                if source[field] and source[field]~='' then
-                    date,inferred=C.capture(source[field],a.offset)
-                    break
+    local function validate(candidates,develop)
+        local jobs={}
+        for _,p in ipairs(candidates) do
+            local source,err=p,reason(p)
+            if not develop and not err then
+                local group=groups[C.key(p.key)]
+                if group and #group>1 then err='相同配方请每次只选一张衍生图，分次 Re-edit'
+                else source,err=self:source(p) end
+            end
+            if source and not err then err=reason(source) end
+            if not err and not C.uuid(source.uuid) then err='原图缺少 Lightroom UUID' end
+            if not err then
+                local date,inferred
+                for _,field in ipairs({'dateTimeOriginalISO8601','dateTimeDigitizedISO8601','dateTimeISO8601'}) do
+                    if source[field] and source[field]~='' then
+                        date,inferred=C.capture(source[field],a.offset)
+                        break
+                    end
+                end
+                local dir=C.dir(p.path)
+                if not a:writable(dir) then dir=C.dir(source.path) end
+                if not date then err='请在 Lightroom 中检查拍摄时间'
+                elseif not a:writable(dir) then err='TIFF 输出目录不可写'
+                else
+                    jobs[#jobs+1]={source=source,inferred=inferred,derivative=not develop and p or nil,
+                        date=date,newPath=C.suggestion(source.path,dir)}
                 end
             end
-            local dir=C.dir(p.path)
-            if not a:writable(dir) then dir=C.dir(source.path) end
-            if not date then err='请在 Lightroom 中检查拍摄时间'
-            elseif not a:writable(dir) then err='TIFF 输出目录不可写'
-            else
-                if inferred then a:log(pathOf(source)..' offsetInferred=true '..date) end
-                jobs[#jobs+1]={source=source,derivative=not develop and p or nil,
-                    date=date,newPath=C.suggestion(source.path,dir)}
-            end
+            if err then issues[#issues+1]=pathOf(p)..'：'..err end
         end
-        if err then issues[#issues+1]=pathOf(p)..'：'..err end
+        return jobs
     end
+    if mode=='smart' then
+        local rawJobs=validate(raws,true)
+        local edits=validate(derivatives,false)
+        local details=table.concat(issues,'\n')
+        if #rawJobs+#edits==0 then a:message('以下照片无法处理',details); return end
+        local title=('可处理原 RAW %d 张，可重编辑衍生 TIFF %d 张，无法处理 %d 张。'):format(#rawJobs,#edits,#issues)
+        if #rawJobs>0 and #edits>0 then
+            local choice=a:smartChoice(title,details)
+            if choice=='ok' then return rawJobs,'develop' end
+            if choice=='other' then return edits,'re_edit' end
+            return
+        end
+        develop=#rawJobs>0
+        if #issues>0 and not a:confirm(title,details,develop and '只处理原 RAW' or '只重编辑衍生 TIFF','取消') then return end
+        return develop and rawJobs or edits,develop and 'develop' or 're_edit'
+    end
+    local jobs=validate(develop and raws or derivatives,develop)
     local details=table.concat(issues,'\n')
     if develop and #derivatives>0 then
         local hint='衍生图将被跳过；如需调整衍生图，请取消并改用 Re-edit in Spectral Film Simulation...'
@@ -111,7 +131,7 @@ function B:prepare(mode)
         if not a:confirm(title,details,develop and '只处理原 RAW' or '只处理衍生图','取消') then return end
     elseif #issues>0 then a:message('以下照片无法处理',details) end
     if #jobs==0 then return end
-    return jobs
+    return jobs,mode
 end
 
 function B:items(jobs,mode)
@@ -131,6 +151,15 @@ function B:items(jobs,mode)
         end
     end
     local function build()
+        if mode=='develop' then
+            for _,job in ipairs(jobs) do
+                local p=job.source
+                local now=a:describe(p.photo)
+                assert(now.uuid==p.uuid and now.path==p.path and now.format==p.format
+                    and (not now.rev or now.rev=='') and now.key==p.key and now.owner==p.owner,
+                    '所选原 RAW 已变化，请重新选择照片')
+            end
+        end
         for i,job in ipairs(jobs) do
             local p,d=job.source,job.derivative
             local props=a:identity(p.photo)
@@ -416,8 +445,13 @@ end
 function B:run(mode)
     local a=self.a
     local catalogPath=a:catalogPath()
-    local jobs=self:prepare(mode)
+    local jobs,resolved=self:prepare(mode)
     if not jobs then return end
+    assert(a:catalogPath()==catalogPath,'Lightroom 目录已切换，请重新选择照片')
+    mode=resolved
+    for _,job in ipairs(jobs) do
+        if job.inferred then a:log(pathOf(job.source)..' offsetInferred=true '..job.date) end
+    end
     self:recover(); self.store:clean()
     local valid,why=a:validApp(a.prefs.bridgeAppPath)
     if not valid then a:message('请在插件管理器中为 Spectral Film Simulation 选择 SpektraLab LR Bridge.app',why); return end

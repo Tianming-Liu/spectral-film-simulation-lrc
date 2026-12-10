@@ -9,14 +9,57 @@ destination="$modules/$name"
 mode=copy
 dry=false
 force=false
-for arg in "$@"; do
-    case "$arg" in
-        --copy|--link|--check|--uninstall) mode=${arg#--} ;;
+action=
+shortcut=
+explicit=
+multiple=false
+invalid() { echo "Invalid installer arguments: $*" >&2; exit 2; }
+while (($#)); do
+    case "$1" in
+        --copy|--link|--check|--uninstall)
+            [[ -z "$explicit" || "$explicit" == "$1" ]] || multiple=true
+            explicit=$1; mode=${1#--} ;;
         --force) force=true ;;
         --dry-run) dry=true ;;
-        *) echo "Unknown argument: $arg" >&2; exit 2 ;;
+        --with-shortcuts|--remove-shortcuts)
+            [[ -z "$action" ]] || invalid "$1"
+            if [[ "$1" == --with-shortcuts ]]; then action=set; else action=remove; fi ;;
+        --shortcut)
+            [[ -z "$shortcut" && -n "${2:-}" ]] || invalid "$1"
+            shortcut=$2; shift ;;
+        *) invalid "$1" ;;
     esac
+    shift
 done
+if [[ -n "$shortcut" && "$action" != set ]]; then invalid --shortcut; fi
+if [[ -n "$action" ]]; then
+    if $multiple || [[ "$mode" == check || "$mode:$action" == uninstall:set ]]; then invalid "$action"; fi
+    if [[ "$action" == remove && -z "$explicit" ]]; then
+        mode=none
+        if $force; then invalid --force; fi
+    fi
+    shortcut=${shortcut:-^~s}
+    export LC_ALL=C
+    pattern='^([~^$@]+)([a-z0-9])$'
+    [[ "$shortcut" =~ $pattern ]] || invalid 'expected modifiers and one lowercase ASCII letter or digit'
+    modifiers=${BASH_REMATCH[1]}
+    key=${BASH_REMATCH[2]}
+    shortcut=
+    for mod in '^' '~' '$' '@'; do
+        [[ "$modifiers" != *"$mod"*"$mod"* ]] || invalid 'duplicate modifier'
+        if [[ "$modifiers" == *"$mod"* ]]; then shortcut+=$mod; fi
+    done
+    shortcut+=$key
+fi
+shortcuts() {
+    [[ -n "$action" ]] || return 0
+    if $dry; then echo "Would $action shortcut ($shortcut)"; return; fi
+    command -v python3 >/dev/null || { echo 'Shortcut actions require python3' >&2; return 1; }
+    python3 "$project/scripts/plugin_shortcuts.py" "$action" "$shortcut"
+    echo "Verified shortcut action: $action"
+    if pgrep -x 'Adobe Lightroom Classic' >/dev/null 2>&1; then echo 'Restart Lightroom Classic to reload shortcuts.'; fi
+}
+if [[ "$mode" == none ]]; then shortcuts; exit; fi
 owned() {
     [[ -f "$1/Info.lua" ]] && grep -Eq "LrToolkitIdentifier[[:space:]]*=[[:space:]]*['\"]com\\.spektralab\\.lrbridge['\"]" "$1/Info.lua"
 }
@@ -27,7 +70,7 @@ fi
 verify() {
     owned "$1" || { echo "Invalid plug-in identity: $1" >&2; return 1; }
     local file
-    for file in Info MetadataDef MetadataTagset PluginInfoProvider Prefs Json SessionCore RequestStore LightroomAdapter SessionBridge DevelopRaw ReEdit; do
+    for file in Info MetadataDef MetadataTagset PluginInfoProvider Prefs Json SessionCore RequestStore LightroomAdapter SessionBridge OpenSmart DevelopRaw ReEdit; do
         [[ -f "$1/$file.lua" ]] || { echo "Missing $file.lua" >&2; return 1; }
         if [[ -n "$luac_bin" ]]; then "$luac_bin" -p "$1/$file.lua" || return 1; fi
     done
@@ -38,9 +81,10 @@ if [[ -e "$destination" || -L "$destination" ]]; then
 fi
 if [[ $mode != uninstall ]]; then verify "$source_dir"; fi
 echo "$mode → $destination"
-if $dry; then exit; fi
+if $dry; then shortcuts; exit; fi
 if [[ $mode == uninstall ]]; then
     rm -rf -- "$destination"
+    shortcuts
     exit
 fi
 mkdir -p "$modules"
@@ -84,6 +128,8 @@ else
     /bin/mv "$staging/$name" "$destination"
 fi
 verify "$destination"
+if [[ -n "$action" ]]; then echo "Verified plug-in: $destination"; fi
+shortcuts
 if pgrep -x 'Adobe Lightroom Classic' >/dev/null 2>&1; then
     echo '请在 Lightroom Classic 插件管理器中重新载入插件，或重启 Lightroom Classic。'
 fi
