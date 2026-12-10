@@ -5,8 +5,10 @@ return function(test)
     test('registration, metadata, preferences',function()
         local info=require 'Info'
         assert(info.LrToolkitIdentifier=='com.spektralab.lrbridge' and info.LrSdkVersion==14 and info.LrSdkMinimumVersion==13)
+        assert(info.LrPluginName=='Spectral Film Simulation')
+        assert(require('MetadataTagset').title=='Spectral Film Simulation' and require('MetadataTagset').id=='spektralab')
         for _,menu in ipairs{info.LrExportMenuItems,info.LrLibraryMenuItems} do
-            assert(#menu==2 and menu[1].title=='Develop in SpektraLab (RAW)...' and menu[2].title=='Re-edit in SpektraLab...')
+            assert(#menu==2 and menu[1].title=='Develop in Spectral Film Simulation (RAW)...' and menu[2].title=='Re-edit in Spectral Film Simulation...')
             for _,entry in ipairs(menu) do assert(entry.enabledWhen=='photosSelected' and loadfile('SpektraLRBridge.lrplugin/'..entry.file)) end
         end
         local fields=require('MetadataDef').metadataFieldsForPhotos

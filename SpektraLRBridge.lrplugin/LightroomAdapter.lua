@@ -70,7 +70,7 @@ function A:privateWrite(fn)
     assert(self.cat:withPrivateWriteAccessDo(fn,{timeout=60})=='executed','Catalog write access unavailable')
 end
 function A:write(fn,timeout)
-    assert(self.cat:withWriteAccessDo('SpektraLab 回导',fn,{timeout=timeout})=='executed','目录繁忙，请稍后恢复')
+    assert(self.cat:withWriteAccessDo('Spectral Film Simulation 回导',fn,{timeout=timeout})=='executed','目录繁忙，请稍后恢复')
 end
 function A:add(path,photo) return self.cat:addPhoto(path,photo,'above') end
 function A:set(p,k,v) p:setPropertyForPlugin(_PLUGIN,'spk_'..k,v) end
@@ -101,7 +101,7 @@ end
 function A:markRunning(id,v) state.running[id]=v or nil end
 function A:running(id) return state.running[id] end
 function A:scope()
-    local s=Progress {title='SpektraLab LR Bridge',functionContext=self.ctx}
+    local s=Progress {title='Spectral Film Simulation',functionContext=self.ctx}
     s:setCancelable(true); s:setIndeterminate()
     return s
 end
@@ -110,9 +110,9 @@ function A:bezel(msg) Dialog.showBezel(msg,4) end
 function A:confirm(title,body,ok,cancel) return Dialog.confirm(title,body,ok,cancel)=='ok' end
 function A:allowBusy(pid)
     local LrView=import 'LrView'
-    local result=Dialog.presentModalDialog {title='SpektraLab LR Bridge',actionVerb='取消',cancelVerb='< exclude >',
+    local result=Dialog.presentModalDialog {title='Spectral Film Simulation',actionVerb='取消',cancelVerb='< exclude >',
         otherVerb='仍然尝试启动',contents=LrView.osFactory():static_text {
-            title='检测到 SpektraLab 会话可能正在运行（PID '..pid..'），请先在 SpektraLab 中保存或取消。'}}
+            title='检测到 Spectral Film Simulation 会话可能正在运行（PID '..pid..'），请先在 Spectral Film Simulation 中保存或取消。'}}
     return result=='other'
 end
 function A:isFile(path) return type(path)=='string' and File.exists(path)=='file' end
@@ -196,7 +196,7 @@ function A.dispatch(fn)
         Context.callWithContext('SpektraLab',function(ctx)
             local a=A.new(ctx)
             local ok,err=Task.pcall(function() fn(a) end)
-            if not ok then a:diagnostic(tostring(err)); a:message('SpektraLab 操作未完成',C.errorText(err,'请检查照片位置、目录权限和插件日志。')) end
+            if not ok then a:diagnostic(tostring(err)); a:message('Spectral Film Simulation 操作未完成',C.errorText(err,'请检查照片位置、目录权限和插件日志。')) end
         end)
     end)
 end
@@ -219,10 +219,10 @@ function A.managerSections(f,props)
     refresh()
     local function pref(key) return bind {key=key,object=p} end
     local function display(key) return bind {key=key,object=props} end
-    return {{title='SpektraLab LR Bridge',bind_to_object=props,
+    return {{title='Spectral Film Simulation',bind_to_object=props,
         f:row {f:static_text {title=pref('bridgeAppPath'),width_in_chars=50},
             f:push_button {title='选择桥接 App…',action=function()
-                local paths=Dialog.runOpenPanel {title='选择 SpektraLab LR Bridge.app',canChooseFiles=true,
+                local paths=Dialog.runOpenPanel {title='为 Spectral Film Simulation 选择 SpektraLab LR Bridge.app',canChooseFiles=true,
                     canChooseDirectories=false,allowsMultipleSelection=false,fileTypes={'app'}}
                 if paths and paths[1] then p.bridgeAppPath=paths[1]; refresh() end
             end}},

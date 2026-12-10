@@ -83,11 +83,11 @@ function C.lock(text)
 end
 -- Only intentional user-facing errors may be shown directly. SDK traces go to the log.
 function C.check(value,message)
-    if not value then error('SpektraLab：'..message,2) end
+    if not value then error('Spectral Film Simulation：'..message,2) end
     return value
 end
 function C.errorText(err,fallback)
-    return tostring(err):match('SpektraLab：([^\r\n]+)') or fallback
+    return tostring(err):match('Spectral Film Simulation：([^\r\n]+)') or fallback
 end
 function C.samePath(left,right,sameFile)
     return type(left)=='string' and type(right)=='string'

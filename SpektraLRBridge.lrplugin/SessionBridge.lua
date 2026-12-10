@@ -62,9 +62,9 @@ function B:prepare(mode)
     end
     local develop=mode=='develop'
     if develop and #derivatives==#selected then
-        a:message('这些是已生成的 SpektraLab 衍生图，请改用 Re-edit in SpektraLab...'); return
+        a:message('这些是已生成的 Spectral Film Simulation 衍生图，请改用 Re-edit in Spectral Film Simulation...'); return
     elseif not develop and #derivatives==0 then
-        a:message('请选择 SpektraLab 衍生图。处理原 RAW 请改用 Develop in SpektraLab (RAW)...'); return
+        a:message('请选择 Spectral Film Simulation 衍生图。处理原 RAW 请改用 Develop in Spectral Film Simulation (RAW)...'); return
     end
     local jobs={}
     for _,p in ipairs(develop and raws or derivatives) do
@@ -98,9 +98,9 @@ function B:prepare(mode)
     end
     local details=table.concat(issues,'\n')
     if develop and #derivatives>0 then
-        local hint='衍生图将被跳过；如需调整衍生图，请取消并改用 Re-edit in SpektraLab...'
+        local hint='衍生图将被跳过；如需调整衍生图，请取消并改用 Re-edit in Spectral Film Simulation...'
         if #jobs==0 then
-            a:message('没有可处理的原 RAW，衍生图请改用 Re-edit in SpektraLab...',details)
+            a:message('没有可处理的原 RAW，衍生图请改用 Re-edit in Spectral Film Simulation...',details)
             return
         end
         details=details=='' and hint or hint..'\n'..details
@@ -277,11 +277,11 @@ function B:apply(p,m,result,timeout,recovery)
     if overwritten>0 then
         hint=string.format('%d 张已原地覆盖；如缩略图未刷新，请重建预览或重启 Lightroom Classic',overwritten)
     end
-    if #notes==0 and #saved==0 then a:bezel('SpektraLab '..status)
-    elseif #notes==0 then a:bezel(string.format('SpektraLab · 已回导 %d 张',success)..(hint and ' · '..hint or ''))
+    if #notes==0 and #saved==0 then a:bezel('Spectral Film Simulation '..status)
+    elseif #notes==0 then a:bezel(string.format('Spectral Film Simulation · 已回导 %d 张',success)..(hint and ' · '..hint or ''))
     else
         if hint then notes[#notes+1]=hint end
-        a:message('SpektraLab · '..status..' · 已回导 '..success,table.concat(notes,'\n'))
+        a:message('Spectral Film Simulation · '..status..' · 已回导 '..success,table.concat(notes,'\n'))
     end
     return not next(failed)
 end
@@ -375,7 +375,7 @@ function B:consume(p,m,background)
             a:message('桥接结果文件不是有效的 JSON','请核对请求目录：'..p.dir)
         end
     elseif not background then self:interrupted(p,m)
-    else a:bezel('SpektraLab 未返回结果，请在插件管理器中恢复') end
+    else a:bezel('Spectral Film Simulation 未返回结果，请在插件管理器中恢复') end
 end
 function B:abandon()
     local a=self.a
@@ -420,7 +420,7 @@ function B:run(mode)
     if not jobs then return end
     self:recover(); self.store:clean()
     local valid,why=a:validApp(a.prefs.bridgeAppPath)
-    if not valid then a:message('请在插件管理器中选择 SpektraLab LR Bridge.app',why); return end
+    if not valid then a:message('请在插件管理器中为 Spectral Film Simulation 选择 SpektraLab LR Bridge.app',why); return end
     local lock=self.store:lock()
     if lock and a:bridgeProcess(lock.pid) and not a:allowBusy(lock.pid) then return end
     assert(a:catalogPath()==catalogPath,'Lightroom 目录已切换，请重新选择照片')
@@ -449,10 +449,10 @@ function B:run(mode)
     while not done do
         local current=self.store:lock()
         if current and C.uuid(current.sessionId)==p.id then sawLock=true end
-        scope:setCaption(sawLock and 'SpektraLab 已打开，编辑完成后请点 Save to Lightroom'
-            or (a:now()-p.launchedAt>8 and '检查首次 macOS 文件访问权限弹窗' or '正在启动 SpektraLab'))
+        scope:setCaption(sawLock and 'Spectral Film Simulation 已打开，编辑完成后请点 Save to Lightroom'
+            or (a:now()-p.launchedAt>8 and '检查首次 macOS 文件访问权限弹窗' or '正在启动 Spectral Film Simulation'))
         if scope:isCanceled() then
-            local stop=a:confirm('SpektraLab 仍在运行。',
+            local stop=a:confirm('Spectral Film Simulation 仍在运行。',
                 '停止等待后，如点击保存，结果将在结束后自动导入；若当时目录繁忙或 Lightroom 已关闭，可在插件管理器或下次运行时恢复。',
                 '停止等待','继续等待')
             scope:done()
