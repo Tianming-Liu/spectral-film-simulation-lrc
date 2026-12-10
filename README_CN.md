@@ -65,7 +65,9 @@ scripts/install_plugin.sh --with-shortcuts --shortcut '@k'
 scripts/install_plugin.sh --remove-shortcuts
 ```
 
-默认的 Command+E（`@e`，⌘E）会覆盖 Lightroom Classic 内置的「在 Adobe Photoshop 中编辑」快捷键。可用 `--shortcut` 自选其他按键，或用 `--remove-shortcuts` 恢复 Photoshop 快捷键。
+默认快捷键为 Shift + Command + Y（⇧⌘Y，`$@y`），已在 macOS 上的 Lightroom Classic 15.2 中核验，无快捷键冲突。可用 `--shortcut` 自选其他按键。
+
+Lightroom Classic 15.2 在命令标题前添加三个 ASCII 空格。安装器按收据迁移旧标题，并在系统设置的「App 快捷键」中登记 Lightroom。移除时，只有该登记由工具添加且 Lightroom 已无其他自定义快捷键，才会清理登记。
 
 可组合不重复的修饰符 `^` Control、`~` Option、`$` Shift、`@` Command，末尾接一个 ASCII 小写字母或数字。工具在 `com.adobe.LightroomClassicCC7` 中设置该菜单键并记录归属，保留原有绑定（包括同值绑定）。遇到已占用或手动更改的绑定会报告冲突。安装时请关闭系统快捷键编辑面板；重启 Lightroom 后在当前模块检查菜单并按键验证。单独移除快捷键会保留插件，配合 `--uninstall` 可同时移除两者。单独卸载插件会保留快捷键。
 

@@ -65,7 +65,9 @@ scripts/install_plugin.sh --with-shortcuts --shortcut '@k'
 scripts/install_plugin.sh --remove-shortcuts
 ```
 
-The default Command+E (`@e`, ⌘E) overrides Lightroom Classic’s built-in “Edit in Adobe Photoshop” shortcut. Use `--shortcut` to choose another key or `--remove-shortcuts` to restore the Photoshop shortcut.
+The default is Shift + Command + Y (⇧⌘Y, `$@y`). No shortcut conflicts were found when tested with Lightroom Classic 15.2 on macOS. Use `--shortcut` to choose another binding.
+
+Lightroom Classic 15.2 prefixes the command title with three ASCII spaces. The installer migrates the previous title when its receipt confirms ownership and registers Lightroom in System Settings under App Shortcuts. Removal releases a tool-added listing only when no other app shortcuts remain.
 
 Combine distinct modifiers `^` Control, `~` Option, `$` Shift or `@` Command with a lowercase ASCII letter or digit. The installer records ownership of the exact menu binding in `com.adobe.LightroomClassicCC7`. It preserves unclaimed bindings, including identical ones, and reports conflicts when a binding has changed. Close the system shortcut editor while installing. Restart Lightroom and check the menu and shortcut in your current module. Removal alone leaves the plug-in installed. Combine removal with `--uninstall` to remove both. Ordinary uninstall keeps the binding.
 

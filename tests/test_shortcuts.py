@@ -11,9 +11,9 @@ installer = Path("scripts/install_plugin.sh")
 home = Path(os.environ["HOME"])
 fixture = home / "shortcuts.plist"
 assert os.environ["SPK_SHORTCUT_TEST"] and home.parent.name.startswith("spk-lr-contract-")
-prefs = home / "Library/Application Support/SpektraLRBridge/shortcuts/receipt.json"
+prefs = home / "Library/Application Support/SpektraLRBridge/shortcuts/menu-receipt.json"
 dest = home / "Library/Application Support/Adobe/Lightroom/Modules/SpektraLRBridge.lrplugin"
-menu = "Open in Spectral Film Simulation..."
+menu = "   Open in Spectral Film Simulation..."
 key = "NSUserKeyEquivalents"
 siblings = {"菜单 一": "@z", "Second": "~q", "Integer": 7, "Boolean": False, "Data": b"abc",
             "Date": datetime.datetime(2020, 1, 2)}
@@ -65,7 +65,7 @@ assert not prefs.exists() and (dest / "foreign").exists()
 (dest / "foreign").unlink()
 dest.rmdir()
 run("--with-shortcuts")
-check(dict(root, **{key: dict(siblings, **{menu: "@e"})}))
+check(dict(root, **{key: dict(siblings, **{menu: "$@y"})}))
 stamp = prefs.stat().st_mtime_ns
 run("--with-shortcuts")
 assert prefs.stat().st_mtime_ns == stamp
@@ -81,9 +81,9 @@ seed({"Other": True})
 run("--with-shortcuts")
 run("--uninstall", "--remove-shortcuts")
 check({"Other": True})
-for value in ["@j", "@e", 42]:
+for value in ["@j", "$@y", 42]:
     seed({key: {menu: value}})
-    run("--with-shortcuts", code=0 if value == "@e" else 1)
+    run("--with-shortcuts", code=0 if value == "$@y" else 1)
     run("--remove-shortcuts", code=1)
     check({key: {menu: value}})
 seed(root)
@@ -132,4 +132,34 @@ except OSError:
     assert backend.read()["Concurrent"] == b"preserved"
 else:
     raise AssertionError("concurrent writer went undetected")
+# Recover an older installation, then remove only a registration we created.
+apps = home / "shortcut-apps.plist"
+legacy = menu.lstrip(" ")
+original_apps = {"Other": 3, module.APPS: ["NSGlobalDomain", "com.example.Other"]}
+apps.write_bytes(plistlib.dumps(original_apps))
+prefs.unlink()
+prefs.with_name("registration.json").unlink(missing_ok=True)
+prefs.with_name("receipt.json").write_text(json.dumps({"owned": "@e"}))
+seed({key: {legacy: "@e"}})
+run("--with-shortcuts")
+check({key: {menu: "$@y"}})
+assert plistlib.loads(apps.read_bytes())[module.APPS] == original_apps[module.APPS] + [module.DOMAIN]
+run("--remove-shortcuts")
+check({})
+assert plistlib.loads(apps.read_bytes()) == original_apps
+# A pre-existing registration and a user's unclaimed legacy title survive removal.
+seed({key: {legacy: "@w"}})
+preexisting = {module.APPS: [module.DOMAIN]}
+apps.write_bytes(plistlib.dumps(preexisting))
+run("--with-shortcuts")
+run("--remove-shortcuts")
+check({key: {legacy: "@w"}})
+assert plistlib.loads(apps.read_bytes()) == preexisting
+apps.write_bytes(plistlib.dumps(original_apps))
+run("--with-shortcuts")
+run("--remove-shortcuts")
+assert module.DOMAIN in plistlib.loads(apps.read_bytes())[module.APPS]
+apps.unlink()
+apps.symlink_to(home / "other.plist")
+run("--with-shortcuts", code=1)
 print("Shortcut fixtures passed (type fidelity, syntax, conflicts, interruption and concurrent edits)")

@@ -1,4 +1,4 @@
-"""Manage the Lightroom menu binding selected by the installer (default: Command+E, @e)."""
+"""Manage the Lightroom menu binding selected by the installer (default: Shift + Command + Y, $@y)."""
 import ctypes as ct
 import fcntl
 import json
@@ -9,7 +9,10 @@ import pwd
 import sys
 import tempfile
 
-MENU = "Open in Spectral Film Simulation..."
+LEGACY_MENU = "Open in Spectral Film Simulation..."
+MENU = "   " + LEGACY_MENU
+APPS = "com.apple.custommenu.apps"
+ACCESS = "com.apple.universalaccess"
 KEY = "NSUserKeyEquivalents"
 DOMAIN = "com.adobe.LightroomClassicCC7"
 
@@ -27,7 +30,8 @@ def atomic(path, data):
 
 
 class Fixture:
-    def __init__(self, path):
+    def __init__(self, path, menu=MENU):
+        self.menu = menu
         self.path = path
 
     def read(self):
@@ -38,14 +42,14 @@ class Fixture:
         return value
 
     def current(self, snapshot):
-        return snapshot.get(MENU)
+        return snapshot.get(self.menu)
 
     def changed(self, snapshot, target):
         result = snapshot.copy()
         if target is None:
-            result.pop(MENU, None)
+            result.pop(self.menu, None)
         else:
-            result[MENU] = target
+            result[self.menu] = target
         return result
 
     def equal(self, left, right):
@@ -62,21 +66,23 @@ class Fixture:
 
 class Preferences:
     """Retain native snapshots for the short lifetime of the installer process."""
-    def __init__(self):
+    def __init__(self, menu=MENU, domain=DOMAIN, key=KEY):
         cf = ct.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
         ptr, index, flag = ct.c_void_p, ct.c_long, ct.c_ubyte
         def bind(name, result, *args):
             fn = getattr(cf, name)
             fn.argtypes, fn.restype = args, result
             return fn
+        self.bind = bind
+        self.cf = cf
         string = bind("CFStringCreateWithCString", ptr, ptr, ct.c_char_p, ct.c_uint32)
         self.string = lambda s: string(None, s.encode(), 0x08000100)
         self.text = bind("CFStringGetCString", flag, ptr, ct.c_void_p, index, ct.c_uint32)
         self.length = bind("CFStringGetLength", index, ptr)
-        self.domain = self.string(DOMAIN)
+        self.domain = self.string(domain)
         self.scope = (self.domain, ptr.in_dll(cf, "kCFPreferencesCurrentUser"),
                       ptr.in_dll(cf, "kCFPreferencesAnyHost"))
-        self.key, self.menu = self.string(KEY), self.string(MENU)
+        self.key, self.menu = self.string(key), self.string(menu)
         self.sync = bind("CFPreferencesSynchronize", flag, ptr, ptr, ptr)
         self.copy = bind("CFPreferencesCopyValue", ptr, ptr, ptr, ptr, ptr)
         self.set_value = bind("CFPreferencesSetValue", None, ptr, ptr, ptr, ptr, ptr)
@@ -131,6 +137,67 @@ class Preferences:
         self.synchronize()
 
 
+class FixtureRegistry(Fixture):
+    def read(self):
+        root = plistlib.loads(self.path.read_bytes()) if self.path.exists() else {}
+        apps = root.get(APPS, [])
+        if not isinstance(apps, list):
+            raise ValueError("Invalid shortcut application list")
+        return apps
+
+    def current(self, snapshot):
+        return True if DOMAIN in snapshot else None
+
+    def changed(self, snapshot, target):
+        apps = snapshot.copy()
+        if target:
+            apps.append(DOMAIN)
+        else:
+            apps.remove(DOMAIN)
+        return apps
+
+    def write(self, value):
+        root = plistlib.loads(self.path.read_bytes()) if self.path.exists() else {}
+        root[APPS] = value
+        atomic(self.path, plistlib.dumps(root))
+
+
+class Registry(Preferences):
+    def __init__(self):
+        super().__init__(DOMAIN, ACCESS, APPS)
+        ptr, index = ct.c_void_p, ct.c_long
+        callbacks = ct.addressof(ct.c_char.in_dll(self.cf, "kCFTypeArrayCallBacks"))
+        self.empty = self.bind("CFArrayCreateMutable", ptr, ptr, index, ptr)(None, 0, callbacks)
+        self.array_type = self.bind("CFArrayGetTypeID", ct.c_ulong)()
+        self.count = self.bind("CFArrayGetCount", index, ptr)
+        self.at = self.bind("CFArrayGetValueAtIndex", ptr, ptr, index)
+        self.mutable = self.bind("CFArrayCreateMutableCopy", ptr, ptr, index, ptr)
+        self.append = self.bind("CFArrayAppendValue", None, ptr, ptr)
+        self.remove = self.bind("CFArrayRemoveValueAtIndex", None, ptr, index)
+
+    def read(self):
+        self.synchronize()
+        apps = self.copy(self.key, *self.scope) or self.empty
+        if self.type_id(apps) != self.array_type:
+            raise ValueError("Invalid shortcut application list")
+        return apps
+
+    def position(self, apps):
+        return next((i for i in range(self.count(apps))
+                     if self.equal(self.at(apps, i), self.menu)), None)
+
+    def current(self, snapshot):
+        return True if self.position(snapshot) is not None else None
+
+    def changed(self, snapshot, target):
+        apps = self.mutable(None, 0, snapshot)
+        if target:
+            self.append(apps, self.menu)
+        else:
+            self.remove(apps, self.position(apps))
+        return apps
+
+
 def change(backend, receipt, target):
     def save(state):
         atomic(receipt, json.dumps(state).encode())
@@ -180,18 +247,44 @@ def main():
                 or not home.parent.name.startswith("spk-lr-contract-")
                 or home.parent.stat().st_uid != os.getuid() or home.parent.stat().st_mode & 0o077):
             raise ValueError("Unsafe fixture HOME or path")
+        registry_path = home / "shortcut-apps.plist"
+        if registry_path != registry_path.resolve():
+            raise ValueError("Unsafe registry fixture path")
         backend = Fixture(path)
+        legacy = Fixture(path, LEGACY_MENU)
+        registry = FixtureRegistry(registry_path)
+        has_bindings = lambda: bool(backend.read())
     else:
         if home.resolve() != real or "SPK_SHORTCUT_TEST" in os.environ:
             raise ValueError("Production preferences blocked in test environment")
         backend = Preferences()
+        legacy = Preferences(LEGACY_MENU)
+        registry = Registry()
+        has_bindings = lambda: bool(backend.count(backend.read()))
     support = home / "Library/Application Support/SpektraLRBridge/shortcuts"
     if support.resolve() != support:
         raise ValueError("Unsafe shortcut receipt path")
     support.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (support / "install.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        change(backend, support / "receipt.json", sys.argv[2] if sys.argv[1] == "set" else None)
+        target = sys.argv[2] if sys.argv[1] == "set" else None
+        old = support / "receipt.json"
+        if old.exists():
+            state = json.loads(old.read_text())
+            if state.get("owned") or "intent" in state:
+                change(legacy, old, None)
+        change(backend, support / "menu-receipt.json", target)
+        registration = support / "registration.json"
+        if target:
+            change(registry, registration, True)
+        elif registration.exists():
+            if has_bindings():
+                # Other shortcuts now depend on this listing. Relinquish ownership.
+                registration.unlink()
+            else:
+                state = json.loads(registration.read_text())
+                if state.get("owned") or "intent" in state:
+                    change(registry, registration, None)
 
 
 if __name__ == "__main__":
