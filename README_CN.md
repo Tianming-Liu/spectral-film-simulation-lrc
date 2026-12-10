@@ -97,4 +97,4 @@ scripts/test_plugin.sh --contract
 
 感谢 Andrea Volpato 的 [andreavolpato/spektrafilm](https://github.com/andreavolpato/spektrafilm) 提供 81 波长物理光谱模型、胶片与相纸实测特性数据，以及印放与扫描模型。
 
-插件与 SpektraLab 桥接引擎采用 **GPL-3.0-or-later**，协议全文见 [LICENSE](LICENSE)。spektrafilm 特性数据及其衍生物采用 **CC BY-SA 4.0**，详见[上游授权说明](SpektraLab/license/NOTICE.md)。
+插件与 SpektraLab 桥接引擎采用 **GPL-3.0-or-later**，协议全文见 [LICENSE](LICENSE)。spektrafilm 特性数据及其衍生物采用 **CC BY-SA 4.0**，详见[上游授权说明 · `SpektraLab/license/NOTICE.md`](https://github.com/Tianming-Liu/SpektraLab/blob/379f599dc101f5b9e1c0159d77d1d58389941cb7/license/NOTICE.md)。

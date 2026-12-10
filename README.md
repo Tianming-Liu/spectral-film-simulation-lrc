@@ -97,4 +97,4 @@ Thank you to [JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLa
 
 Thank you to Andrea Volpato for the 81-wavelength physical model, measured film and paper profiles, and print and scan models in [andreavolpato/spektrafilm](https://github.com/andreavolpato/spektrafilm).
 
-The plug-in and SpektraLab bridge engine use **GPL-3.0-or-later**. See [LICENSE](LICENSE). The spektrafilm profile data and their derivatives use **CC BY-SA 4.0**. See the [upstream notice](SpektraLab/license/NOTICE.md).
+The plug-in and SpektraLab bridge engine use **GPL-3.0-or-later**. See [LICENSE](LICENSE). The spektrafilm profile data and their derivatives use **CC BY-SA 4.0**. See the [upstream notice · `SpektraLab/license/NOTICE.md`](https://github.com/Tianming-Liu/SpektraLab/blob/379f599dc101f5b9e1c0159d77d1d58389941cb7/license/NOTICE.md).
