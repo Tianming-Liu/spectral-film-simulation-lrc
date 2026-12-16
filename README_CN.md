@@ -1,14 +1,14 @@
-<h1 align="center">Spectral Film Simulation · Lightroom Classic 光谱胶片模拟插件</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/header-zh-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/header-zh-light.svg">
+    <img src="docs/assets/header-zh-light.svg" width="724" alt="Spectral Film Bridge · 面向 Lightroom Classic 的 SpektraLab 胶片暗房桥接">
+  </picture>
+</p>
 
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Apple_Silicon-macOS_14%2B-555?style=flat-square&amp;labelColor=555" alt="Apple Silicon · macOS 14+">
-  <img src="https://img.shields.io/badge/tested-Lightroom_Classic_15.2-555?style=flat-square&amp;labelColor=555" alt="tested · Lightroom Classic 15.2">
-  <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-555?style=flat-square&amp;labelColor=555" alt="license · GPL-3.0-or-later">
-</p>
-
-Spectral Film Simulation 为 Adobe Lightroom Classic 提供独立的 Metal 暗房，直接从原始 RAW 显影。常规 3D LUT 或预设调整 Lightroom 的渲染结果；桥接则以 5 nm 为间隔，在 81 个波长上模拟胶片曝光与相纸印放。模型使用 spektrafilm 的胶片与相纸实测特性数据，也提供 SpektraLab 依据厂商公开数据表数字化的其他胶卷。
+Spectral Film Bridge 是面向 Adobe Lightroom Classic 的独立桥接层，在单独的 Metal 暗房中直接显影原始 RAW。上游 SpektraLab 引擎基于 spektrafilm 的物理光谱模型，以 5 nm 为间隔在 81 个波长上模拟胶片曝光与相纸印放。引擎使用 spektrafilm 的胶片与相纸实测特性数据，也提供 SpektraLab 依据厂商公开数据表数字化的其他胶卷。
 
 <p align="center"><img src="docs/images/lrc-bridge-darkroom.png" width="840" alt="暗房中极光画面的印放预览与胶片控制面板"></p>
 <p align="center"><em>桥接暗房：极光画面，胶片 Portra 400，相纸 Portra Endura。</em></p>
@@ -49,13 +49,13 @@ Spectral Film Simulation 为 Adobe Lightroom Classic 提供独立的 Metal 暗�
    scripts/install_plugin.sh --check
    ```
 
-4. **在 Lightroom Classic 中启用插件。** 打开「文件 → 增效工具管理器」，启用 **Spectral Film Simulation**，在插件设置中选择 `~/Applications/SpektraLab LR Bridge.app`。若 Lightroom 已经打开，请重新载入插件。桥接有独立的 Bundle ID 与配方存储，可与单独安装的 SpektraLab 共存。
+4. **在 Lightroom Classic 中启用插件。** 打开「文件 → 增效工具管理器」，启用 **Spectral Film Bridge**，在插件设置中选择 `~/Applications/SpektraLab LR Bridge.app`。若 Lightroom 已经打开，请重新载入插件。桥接有独立的 Bundle ID 与配方存储，可与单独安装的 SpektraLab 共存。
 
 ## 在 Lightroom Classic 中使用
 
 「图库」菜单和「文件 → 增效工具」均提供三条命令，菜单名称随界面语言而异。请保持原始 RAW 在线。仅有智能预览时无法处理，Lightroom「修改照片」参数也不会传入暗房。
 
-首项 **Open in Spectral Film Simulation...** 自动将原 RAW 转入显影，将带有效修订标记的衍生 TIFF 转入重编辑。两类同时可用时请选择一类或取消。对话框按可执行数计数，并列出跳过项的路径和原因。其后依次保留 Develop 和 Re-edit 两个手动入口。
+首项 **Open in Spectral Film Bridge...** 自动将原 RAW 转入显影，将带有效修订标记的衍生 TIFF 转入重编辑。两类同时可用时请选择一类或取消。对话框按可执行数计数，并列出跳过项的路径和原因。其后依次保留 Develop 和 Re-edit 两个手动入口。
 
 默认安装会复制插件，开发时可用 `--link` 创建符号链接。快捷键需显式启用。
 
@@ -72,15 +72,15 @@ Lightroom Classic 15.2 在命令标题前添加三个 ASCII 空格。安装器�
 可组合不重复的修饰符 `^` Control、`~` Option、`$` Shift、`@` Command，末尾接一个 ASCII 小写字母或数字。工具在 `com.adobe.LightroomClassicCC7` 中设置该菜单键并记录归属，保留原有绑定（包括同值绑定）。遇到已占用或手动更改的绑定会报告冲突。安装时请关闭系统快捷键编辑面板；重启 Lightroom 后在当前模块检查菜单并按键验证。单独移除快捷键会保留插件，配合 `--uninstall` 可同时移除两者。单独卸载插件会保留快捷键。
 
 
-1. **首次印放。** 选择 RAW，执行 **Develop in Spectral Film Simulation (RAW)...**。在中性灰暗房中选择胶片与相纸，按需开启 **Film Edge** 添加片边字样和齿孔，然后点击 **Save to Lightroom**。
-2. **二次编辑。** 选中返回的 TIFF，执行 **Re-edit in Spectral Film Simulation...**。调整这次印放的配方后，可新建堆叠版本，也可覆盖所选 TIFF。
+1. **首次印放。** 选择 RAW，执行 **Develop in Spectral Film Bridge (RAW)...**。在中性灰暗房中选择胶片与相纸，按需开启 **Film Edge** 添加片边字样和齿孔，然后点击 **Save to Lightroom**。
+2. **二次编辑。** 选中返回的 TIFF，执行 **Re-edit in Spectral Film Bridge...**。调整这次印放的配方后，可新建堆叠版本，也可覆盖所选 TIFF。
 3. **批量保存。** 选中多张 RAW，执行首次显影命令。调好一张后点击 **Sync to All…**，选择是否一并同步曝光，再点击 **Batch Save to Lightroom**。
 
-在元数据面板中选择 **Spectral Film Simulation** 标签集，即可查看 Film、Paper、Film Edge、Recipe Key 和 Revision。
+在元数据面板中选择 **Spectral Film Bridge** 标签集，即可查看 Film、Paper、Film Edge、Recipe Key 和 Revision。
 
 ## 为兼容保留的名称
 
-Lightroom 菜单、元数据标签集及桥接窗口均显示 **Spectral Film Simulation**。为兼容已有安装和目录，保留以下标识。
+Lightroom 菜单、元数据标签集及桥接窗口均显示 **Spectral Film Bridge**。为兼容已有安装和目录，保留以下标识。
 
 | 组件 | 名称或标识 |
 | --- | --- |
@@ -114,4 +114,6 @@ scripts/test_plugin.sh --contract
 
 感谢 Andrea Volpato 的 [andreavolpato/spektrafilm](https://github.com/andreavolpato/spektrafilm) 提供 81 波长物理光谱模型、胶片与相纸实测特性数据，以及印放与扫描模型。
 
-插件与 SpektraLab 桥接引擎采用 **GPL-3.0-or-later**，协议全文见 [LICENSE](LICENSE)。spektrafilm 特性数据及其衍生物采用 **CC BY-SA 4.0**，详见[上游授权说明 · `SpektraLab/license/NOTICE.md`](https://github.com/Tianming-Liu/SpektraLab/blob/379f599dc101f5b9e1c0159d77d1d58389941cb7/license/NOTICE.md)。
+Lightroom 桥接插件与 SpektraLab 引擎均采用 **GPL-3.0-or-later**。spektrafilm 特性数据及衍生 LUT 采用 **CC BY-SA 4.0**。参见[协议全文](LICENSE)和 [SpektraLab 授权说明](https://github.com/Tianming-Liu/SpektraLab/blob/c626afbb4b9f92d616ead01f9493a0648823a57b/license/NOTICE.md)。
+
+Spectral Film Bridge 使用独立的名称与图标，与 Adobe 及 SpektraLab 商标权人无隶属关系，也未获其背书。Adobe、Lightroom 和 SpektraLab 商标归各自权利人所有。

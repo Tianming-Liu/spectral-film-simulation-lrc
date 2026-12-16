@@ -1,5 +1,7 @@
 # Lightroom Classic round-trip protocol v1
 
+Spectral Film Bridge is the display name of the Lightroom plug-in and macOS bridge. The app bundle is `SpektraLab LR Bridge.app` and its bundle identifier is `com.spektralab.mac.lrbridge`.
+
 The Lightroom plug-in owns the request directory and catalog changes. The bridge reads the original in place, renders the TIFF, and owns recipe revisions. Generate a fresh UUID for `sessionId` and create a fresh plug-in-owned ASCII request directory for each invocation, including retries. Only its manifest path crosses the shell. Put all user-supplied paths in the JSON document. Write UTF-8 JSON to `session.json` by atomic rename before launch. Use absolute, expanded POSIX paths. Keep the request, recipes, originals and outputs outside the bridge's disposable `sessions` directory.
 
 Launch by explicit app path and pass only the manifest path. The plug-in must quote both paths for the shell, wait in a cancellable Lightroom task and read the result even on nonzero exit.

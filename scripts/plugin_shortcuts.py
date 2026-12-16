@@ -10,7 +10,8 @@ import sys
 import tempfile
 
 LEGACY_MENU = "Open in Spectral Film Simulation..."
-MENU = "   " + LEGACY_MENU
+PREVIOUS_MENU = "   " + LEGACY_MENU
+MENU = "   Open in Spectral Film Bridge..."
 APPS = "com.apple.custommenu.apps"
 ACCESS = "com.apple.universalaccess"
 KEY = "NSUserKeyEquivalents"
@@ -252,6 +253,7 @@ def main():
             raise ValueError("Unsafe registry fixture path")
         backend = Fixture(path)
         legacy = Fixture(path, LEGACY_MENU)
+        previous = Fixture(path, PREVIOUS_MENU)
         registry = FixtureRegistry(registry_path)
         has_bindings = lambda: bool(backend.read())
     else:
@@ -259,6 +261,7 @@ def main():
             raise ValueError("Production preferences blocked in test environment")
         backend = Preferences()
         legacy = Preferences(LEGACY_MENU)
+        previous = Preferences(PREVIOUS_MENU)
         registry = Registry()
         has_bindings = lambda: bool(backend.count(backend.read()))
     support = home / "Library/Application Support/SpektraLRBridge/shortcuts"
@@ -268,12 +271,13 @@ def main():
     with (support / "install.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         target = sys.argv[2] if sys.argv[1] == "set" else None
-        old = support / "receipt.json"
-        if old.exists():
-            state = json.loads(old.read_text())
-            if state.get("owned") or "intent" in state:
-                change(legacy, old, None)
-        change(backend, support / "menu-receipt.json", target)
+        change(backend, support / "bridge-menu-receipt.json", target)
+        for old_backend, name in ((legacy, "receipt.json"), (previous, "menu-receipt.json")):
+            old = support / name
+            if old.exists():
+                state = json.loads(old.read_text())
+                if state.get("owned") or "intent" in state:
+                    change(old_backend, old, None)
         registration = support / "registration.json"
         if target:
             change(registry, registration, True)

@@ -5,10 +5,10 @@ return function(test)
     test('registration, metadata, preferences',function()
         local info=require 'Info'
         assert(info.LrToolkitIdentifier=='com.spektralab.lrbridge' and info.LrSdkVersion==14 and info.LrSdkMinimumVersion==13)
-        assert(info.LrPluginName=='Spectral Film Simulation')
-        assert(require('MetadataTagset').title=='Spectral Film Simulation' and require('MetadataTagset').id=='spektralab')
+        assert(info.LrPluginName=='Spectral Film Bridge')
+        assert(require('MetadataTagset').title=='Spectral Film Bridge' and require('MetadataTagset').id=='spektralab')
         for _,menu in ipairs{info.LrExportMenuItems,info.LrLibraryMenuItems} do
-            assert(#menu==3 and menu[1].file=='OpenSmart.lua' and menu[1].title=='Open in Spectral Film Simulation...' and menu[2].title=='Develop in Spectral Film Simulation (RAW)...' and menu[3].title=='Re-edit in Spectral Film Simulation...')
+            assert(#menu==3 and menu[1].file=='OpenSmart.lua' and menu[1].title=='Open in Spectral Film Bridge...' and menu[2].title=='Develop in Spectral Film Bridge (RAW)...' and menu[3].title=='Re-edit in Spectral Film Bridge...')
             for _,entry in ipairs(menu) do assert(entry.enabledWhen=='photosSelected' and loadfile('SpektraLRBridge.lrplugin/'..entry.file)) end
         end
         local previous=package.loaded.LightroomAdapter

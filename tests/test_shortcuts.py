@@ -11,9 +11,9 @@ installer = Path("scripts/install_plugin.sh")
 home = Path(os.environ["HOME"])
 fixture = home / "shortcuts.plist"
 assert os.environ["SPK_SHORTCUT_TEST"] and home.parent.name.startswith("spk-lr-contract-")
-prefs = home / "Library/Application Support/SpektraLRBridge/shortcuts/menu-receipt.json"
+prefs = home / "Library/Application Support/SpektraLRBridge/shortcuts/bridge-menu-receipt.json"
 dest = home / "Library/Application Support/Adobe/Lightroom/Modules/SpektraLRBridge.lrplugin"
-menu = "   Open in Spectral Film Simulation..."
+menu = "   Open in Spectral Film Bridge..."
 key = "NSUserKeyEquivalents"
 siblings = {"菜单 一": "@z", "Second": "~q", "Integer": 7, "Boolean": False, "Data": b"abc",
             "Date": datetime.datetime(2020, 1, 2)}
@@ -134,13 +134,15 @@ else:
     raise AssertionError("concurrent writer went undetected")
 # Recover an older installation, then remove only a registration we created.
 apps = home / "shortcut-apps.plist"
-legacy = menu.lstrip(" ")
+legacy = "Open in Spectral Film Simulation..."
+previous = "   " + legacy
 original_apps = {"Other": 3, module.APPS: ["NSGlobalDomain", "com.example.Other"]}
 apps.write_bytes(plistlib.dumps(original_apps))
 prefs.unlink()
 prefs.with_name("registration.json").unlink(missing_ok=True)
 prefs.with_name("receipt.json").write_text(json.dumps({"owned": "@e"}))
-seed({key: {legacy: "@e"}})
+prefs.with_name("menu-receipt.json").write_text(json.dumps({"owned": "@k"}))
+seed({key: {legacy: "@e", previous: "@k"}})
 run("--with-shortcuts")
 check({key: {menu: "$@y"}})
 assert plistlib.loads(apps.read_bytes())[module.APPS] == original_apps[module.APPS] + [module.DOMAIN]
@@ -148,12 +150,12 @@ run("--remove-shortcuts")
 check({})
 assert plistlib.loads(apps.read_bytes()) == original_apps
 # A pre-existing registration and a user's unclaimed legacy title survive removal.
-seed({key: {legacy: "@w"}})
+seed({key: {legacy: "@w", previous: "@a"}})
 preexisting = {module.APPS: [module.DOMAIN]}
 apps.write_bytes(plistlib.dumps(preexisting))
 run("--with-shortcuts")
 run("--remove-shortcuts")
-check({key: {legacy: "@w"}})
+check({key: {legacy: "@w", previous: "@a"}})
 assert plistlib.loads(apps.read_bytes()) == preexisting
 apps.write_bytes(plistlib.dumps(original_apps))
 run("--with-shortcuts")
